@@ -1,5 +1,9 @@
+import { verifiedRevenue } from './revenueService';
+import { rejectUnverifiedPayment } from '../lib/paymentAvailability';
+import { isOrderId, mapCustomerOrder, OrderDetailError } from '../lib/orderDetails';
+import type { CustomerOrder } from '../lib/orderDetails';
 import { supabase } from '../lib/supabase';
-import type { Order, Address, PaginationMeta } from '../types';
+import type { Order, PaginationMeta } from '../types';
 
 interface OrdersResponse {
   data: Order[];
@@ -7,53 +11,8 @@ interface OrdersResponse {
 }
 
 export const orderService = {
-  // Create order
-  createOrder: async (
-    shippingAddress: Address,
-    billingAddress?: Address,
-    notes?: string
-  ): Promise<Order> => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        throw new Error('User not authenticated');
-      }
-
-      const { data, error } = await supabase
-        .from('orders')
-        .insert({
-          user_id: user.id,
-          shipping_address: shippingAddress,
-          billing_address: billingAddress,
-          notes,
-          status: 'pending',
-          total: 0,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      return {
-        id: data.id,
-        userId: data.user_id,
-        items: data.items || [],
-        total: data.total,
-        status: data.status,
-        shippingAddress: data.shipping_address,
-        billingAddress: data.billing_address,
-        notes: data.notes,
-        createdAt: data.created_at,
-        updatedAt: data.updated_at
-      };
-    } catch (error) {
-      console.error('Supabase error creating order:', error);
-      throw error;
-    }
-  },
+  // Do not create even a zero-total order through an unverified browser workflow.
+  createOrder: rejectUnverifiedPayment,
 
   // Get user orders
   getOrders: async (params?: { page?: number; limit?: number; status?: string }): Promise<OrdersResponse> => {
@@ -115,66 +74,32 @@ export const orderService = {
     }
   },
 
-  // Get single order
-  getOrder: async (id: string): Promise<Order> => {
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (error) throw error;
-
-      return {
-        id: data.id,
-        userId: data.user_id,
-        items: data.items || [],
-        total: data.total,
-        status: data.status,
-        shippingAddress: data.shipping_address,
-        billingAddress: data.billing_address,
-        notes: data.notes,
-        createdAt: data.created_at,
-        updatedAt: data.updated_at
-      };
-    } catch (error) {
-      console.error('Supabase error fetching order:', error);
-      throw error;
+  // Client checks complement (and cannot replace) database RLS.
+  getOrder: async (id: string): Promise<CustomerOrder | null> => {
+    if (!isOrderId(id)) throw new OrderDetailError('invalid', 'This order link is invalid.');
+    const orderId = id.toLowerCase();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) throw new OrderDetailError('auth', 'Please sign in again to view this order.');
+    const { data, error, status } = await supabase.from('orders').select('*')
+      .eq('id', orderId).eq('user_id', auth.user.id).maybeSingle();
+    if (error) {
+      if (status === 401 || status === 403 || error.code === '42501') {
+        throw new OrderDetailError('permission', 'You do not have permission to view this order.');
+      }
+      throw new OrderDetailError('load', 'Could not load this order. Please retry.');
     }
+    const { data: current, error: currentError } = await supabase.auth.getUser();
+    if (currentError || current.user?.id !== auth.user.id) {
+      throw new OrderDetailError('auth', 'Your account changed. Please reload your orders.');
+    }
+    if (!data || data.user_id !== auth.user.id || data.id !== orderId) return null;
+    return mapCustomerOrder(data);
   },
 
-  // Cancel order
-  cancelOrder: async (id: string): Promise<Order> => {
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .update({
-          status: 'cancelled',
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      return {
-        id: data.id,
-        userId: data.user_id,
-        items: data.items || [],
-        total: data.total,
-        status: data.status,
-        shippingAddress: data.shipping_address,
-        billingAddress: data.billing_address,
-        notes: data.notes,
-        createdAt: data.created_at,
-        updatedAt: data.updated_at
-      };
-    } catch (error) {
-      console.error('Supabase error cancelling order:', error);
-      throw error;
-    }
+  // No direct writes to order state; fulfillment needs an audited command.
+  cancelOrder: async (_id: string): Promise<Order> => {
+    void _id;
+    throw new Error('Order cancellation is unavailable until an audited command is approved.');
   },
 
   // Get all orders (admin)
@@ -229,42 +154,9 @@ export const orderService = {
     }
   },
 
-  // Update order status (admin)
-  updateOrderStatus: async (
-    id: string,
-    status: string,
-    trackingNumber?: string
-  ): Promise<Order> => {
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .update({
-          status,
-          tracking_number: trackingNumber,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      return {
-        id: data.id,
-        userId: data.user_id,
-        items: data.items || [],
-        total: data.total,
-        status: data.status,
-        shippingAddress: data.shipping_address,
-        billingAddress: data.billing_address,
-        notes: data.notes,
-        createdAt: data.created_at,
-        updatedAt: data.updated_at
-      };
-    } catch (error) {
-      console.error('Supabase error updating order status:', error);
-      throw error;
-    }
+  updateOrderStatus: async (_id: string, _status: string, _trackingNumber?: string): Promise<Order> => {
+    void _id; void _status; void _trackingNumber;
+    throw new Error('Fulfillment updates are unavailable until an audited command is approved.');
   },
 
   // Get order stats (admin)
@@ -299,7 +191,7 @@ export const orderService = {
         cancelled: orders.filter(o => o.status === 'cancelled').length
       };
 
-      const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+      const totalRevenue = await verifiedRevenue();
 
       return {
         overview: statusCounts,

@@ -7,6 +7,9 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { mainStore } from '../../lib/mainStore';
+import { savedOrderConfig } from '../../services/savedOrderService';
+import { SavedOrders } from './SavedOrders';
 import { useAuth } from '../../hooks';
 import { AdminLayout } from '../../components/layout/AdminLayout';
 
@@ -16,7 +19,7 @@ interface OrderData {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
-  total: number;
+  total: number | null;
   status: string;
   shipping_address: string | Record<string, string>;
   created_at: string;
@@ -53,13 +56,17 @@ const formatAddress = (addr: string | Record<string, string> | null): string => 
 };
 
 export const AdminOrders = () => {
+  const { user, isAdmin } = useAuth();
+  if ((mainStore || savedOrderConfig.enabled) && isAdmin && user) return <SavedOrders key={user.id} owner={user.id} />;
+  return <LegacyOrders key={user?.id || 'guest'} />;
+};
+const LegacyOrders = () => {
   const { isAdmin } = useAuth();
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [error, setError] = useState<string | null>(null);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async () => {
     if (!isAdmin) { setError('Admin access required'); setIsLoading(false); return; }
@@ -83,7 +90,7 @@ export const AdminOrders = () => {
             customer_name: u ? `${u.name || ''} ${u.last_name || ''}`.trim() || 'Customer' : 'Guest',
             customer_email: u?.email || '',
             customer_phone: u?.phone || '—',
-            total: order.total || 0,
+            total: order.total,
             status: order.status || 'pending',
           };
         })
@@ -101,18 +108,6 @@ export const AdminOrders = () => {
     const t = setTimeout(fetchOrders, searchQuery ? 400 : 0);
     return () => clearTimeout(t);
   }, [fetchOrders]);
-
-  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
-    setUpdatingId(orderId);
-    try {
-      await supabase.from('orders').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', orderId);
-      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
-    } catch (err) {
-      if (import.meta.env.DEV) console.error('Status update error:', err);
-    } finally {
-      setUpdatingId(null);
-    }
-  };
 
   if (!isAdmin) {
     return (
@@ -228,7 +223,7 @@ export const AdminOrders = () => {
                         {new Date(order.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
                       <td className="px-5 py-4 font-bold text-[#5D3A1A] whitespace-nowrap">
-                        ₦{order.total.toLocaleString()}
+                        {order.total === null ? 'Awaiting delivery quote' : `₦${order.total.toLocaleString()}`}
                       </td>
                       <td className="px-5 py-4">
                         <StatusBadge status={order.status} />
@@ -237,8 +232,8 @@ export const AdminOrders = () => {
                         <div className="relative">
                           <select
                             value={order.status}
-                            onChange={(e) => handleStatusUpdate(order.id, e.target.value)}
-                            disabled={updatingId === order.id}
+                            title="Fulfillment updates await an audited command."
+                            disabled
                             className="appearance-none text-xs pl-3 pr-8 py-2 border border-[#D4C4A8] rounded-lg bg-[#FAF7F2] text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/25 focus:border-[#8B5A2B] transition-all disabled:opacity-50 cursor-pointer"
                           >
                             {STATUS_OPTIONS.map(s => (

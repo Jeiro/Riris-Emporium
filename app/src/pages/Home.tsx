@@ -31,8 +31,8 @@ export const Home = () => {
   }, []);
 
   const features = [
-    { icon: Truck, title: 'Free Shipping', description: 'On orders over ₦10,000', color: 'bg-emerald-50 text-emerald-600' },
-    { icon: Shield, title: 'Secure Payment', description: '100% secure with Flutterwave', color: 'bg-blue-50 text-blue-600' },
+    { icon: Truck, title: 'Delivery quote', description: 'Agreed with the store before payment', color: 'bg-emerald-50 text-emerald-600' },
+    { icon: Shield, title: 'WhatsApp Ordering', description: 'Confirm details with our team', color: 'bg-blue-50 text-blue-600' },
     { icon: RefreshCw, title: 'Easy Returns', description: '30-day return policy', color: 'bg-amber-50 text-amber-600' },
     { icon: Headphones, title: '24/7 Support', description: 'Dedicated support team', color: 'bg-purple-50 text-purple-600' }
   ];
@@ -92,17 +92,6 @@ export const Home = () => {
               </Link>
             </div>
 
-            {/* Social proof */}
-            <div className="flex items-center gap-6 mt-10">
-              <div className="flex -space-x-2">
-                {['A', 'B', 'C', 'D'].map((l, i) => (
-                  <div key={i} className="w-8 h-8 rounded-full bg-gradient-to-br from-[#8B5A2B] to-[#5D3A1A] border-2 border-white flex items-center justify-center text-white text-xs font-bold">
-                    {l}
-                  </div>
-                ))}
-              </div>
-              <p className="text-white/70 text-sm"><span className="text-white font-semibold">2,000+</span> happy customers</p>
-            </div>
           </div>
         </div>
 
@@ -252,33 +241,6 @@ export const Home = () => {
             </Link>
           </div>
           <ProductGrid products={newArrivals} isLoading={isLoading} />
-        </div>
-      </section>
-
-      {/* ── Newsletter ── */}
-      <section className="py-16 bg-[#F5F1E8]">
-        <div className="container-custom">
-          <div className="max-w-2xl mx-auto text-center">
-            <p className="section-label mb-4">Stay Connected</p>
-            <h2 className="text-3xl font-bold text-[#5D3A1A] mb-4" style={{ fontFamily: 'Playfair Display, serif' }}>
-              Join Our Community
-            </h2>
-            <p className="text-[#A67B5B] mb-8">
-              Subscribe to receive exclusive offers, early access to new arrivals,
-              and styling tips from our experts.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
-              <input
-                type="email"
-                placeholder="Enter your email address"
-                className="flex-1 px-5 py-3.5 border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/30 focus:border-[#8B5A2B] bg-white text-[#5D3A1A] placeholder:text-[#A67B5B]/60 transition-all"
-              />
-              <button className="btn-primary whitespace-nowrap px-8 py-3.5 rounded-xl">
-                Subscribe
-              </button>
-            </div>
-            <p className="text-xs text-[#A67B5B] mt-4">No spam. Unsubscribe anytime.</p>
-          </div>
         </div>
       </section>
     </div>

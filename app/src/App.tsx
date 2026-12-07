@@ -1,8 +1,10 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { Layout } from './components/layout/Layout';
 import { useAuth } from './hooks';
+
+const AccountRecovery = React.lazy(() => import('./pages/AccountRecovery').then(m => ({ default: m.AccountRecovery })));
 
 // Lazy loaded pages
 const Home = React.lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
@@ -22,8 +24,6 @@ const Privacy = React.lazy(() => import('./pages/Privacy').then(m => ({ default:
 const Terms = React.lazy(() => import('./pages/Terms').then(m => ({ default: m.Terms })));
 const Cookies = React.lazy(() => import('./pages/Cookies').then(m => ({ default: m.Cookies })));
 const SizeGuide = React.lazy(() => import('./pages/SizeGuide').then(m => ({ default: m.SizeGuide })));
-const Careers = React.lazy(() => import('./pages/Careers').then(m => ({ default: m.Careers })));
-const Press = React.lazy(() => import('./pages/Press').then(m => ({ default: m.Press })));
 const Wishlist = React.lazy(() => import('./pages/Wishlist').then(m => ({ default: m.Wishlist })));
 const CartPage = React.lazy(() => import('./pages/Cart').then(m => ({ default: m.CartPage })));
 const UserOrders = React.lazy(() => import('./pages/UserOrders').then(m => ({ default: m.UserOrders })));
@@ -34,12 +34,12 @@ const AdminProducts = React.lazy(() => import('./pages/admin').then(m => ({ defa
 const AddProductPage = React.lazy(() => import('./pages/admin/AddProduct').then(m => ({ default: m.AddProductPage })));
 const AdminOrders = React.lazy(() => import('./pages/admin').then(m => ({ default: m.AdminOrders })));
 const AdminUsers = React.lazy(() => import('./pages/admin').then(m => ({ default: m.AdminUsers })));
-const AdminSettings = React.lazy(() => import('./pages/admin').then(m => ({ default: m.AdminSettings })));
 const EditProductPage = React.lazy(() => import('./pages/admin').then(m => ({ default: m.EditProductPage })));
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, verificationError, retryVerification } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -49,8 +49,12 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
+  if (verificationError) return <div role="alert" className="container-custom py-24 text-center text-[#5D3A1A]">
+    <p>{verificationError}</p><button className="btn-primary mt-4" onClick={() => void retryVerification()}>Retry</button>
+  </div>;
+
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: { pathname: location.pathname, search: location.search, hash: location.hash } }} replace />;
   }
 
   return <>{children}</>;
@@ -98,12 +102,12 @@ function App() {
             <Route path="/terms" element={<Layout><Terms /></Layout>} />
             <Route path="/cookies" element={<Layout><Cookies /></Layout>} />
             <Route path="/size-guide" element={<Layout><SizeGuide /></Layout>} />
-            <Route path="/careers" element={<Layout><Careers /></Layout>} />
-            <Route path="/press" element={<Layout><Press /></Layout>} />
 
             {/* Auth Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<AccountRecovery />} />
+            <Route path="/reset-password" element={<AccountRecovery reset />} />
 
             {/* Protected Routes */}
             <Route
@@ -207,15 +211,6 @@ function App() {
               element={
                 <AdminRoute>
                   <AdminUsers />
-                </AdminRoute>
-              }
-            />
-
-            <Route
-              path="/admin/settings"
-              element={
-                <AdminRoute>
-                  <AdminSettings />
                 </AdminRoute>
               }
             />

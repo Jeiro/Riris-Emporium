@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks';
+import { verifiedSession } from '../lib/verifiedSession';
 import { Layout } from '../components/layout/Layout';
 
 interface Order {
   id: string;
   order_number: string;
-  total: number;
+  total: number | null;
+  quote_status?: string;
+  payment_status?: string;
   status: string;
   shipping_address: string;
   created_at: string;
@@ -16,6 +19,10 @@ interface Order {
 }
 
 export const UserOrders = () => {
+  const { user } = useAuth();
+  return <CustomerOrders key={user?.id || 'guest'} />;
+};
+const CustomerOrders = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -23,37 +30,24 @@ export const UserOrders = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check if user is logged in
-    if (!user) {
-      navigate('/login');
-      return;
+    let active = true;
+    const owner = user?.id;
+    if (!owner) return;
+    const current = () => active && verifiedSession.getState().userId === owner;
+    async function load() {
+      setIsLoading(true); setError(null); setOrders([]);
+      try {
+        const { data, error } = await supabase.from('orders').select('*')
+          .eq('user_id', owner).order('created_at', { ascending: false });
+        if (!current()) return;
+        if (error || data?.some(row => row.user_id !== owner)) throw new Error('Could not load orders.');
+        setOrders(data || []);
+      } catch { if (current()) setError('Failed to load your orders. Please reload to retry.'); }
+      finally { if (current()) setIsLoading(false); }
     }
-    fetchOrders();
-  }, [user, navigate]);
-
-  const fetchOrders = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      // Fetch ONLY user's own orders
-      const { data, error: fetchError } = await supabase
-        .from('orders')
-        .select('id, order_number, total, status, shipping_address, created_at, user_id')
-        .eq('user_id', user!.id)  // ← Only their orders
-        .order('created_at', { ascending: false });
-
-      if (fetchError) throw fetchError;
-      setOrders(data || []);
-    } catch (err) {
-      if (import.meta.env.DEV) {
-        console.error('Error fetching orders:', err);
-      }
-      setError('Failed to load your orders');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    const timer = setTimeout(() => void load(), 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [user?.id]);
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
@@ -114,7 +108,7 @@ export const UserOrders = () => {
           )}
 
           {/* Empty State */}
-          {orders.length === 0 ? (
+          {error ? null : orders.length === 0 ? (
             <div className="bg-white rounded-lg shadow-sm border border-[#E8DFD0] p-12 text-center">
               <p className="text-[#A67B5B] text-lg mb-4">You haven't placed any orders yet</p>
               <button
@@ -161,7 +155,7 @@ export const UserOrders = () => {
                     {/* Amount & Status */}
                     <div className="text-right">
                       <p className="text-2xl font-bold text-[#8B5A2B] mb-3">
-                        ₦{(order.total || 0).toLocaleString()}
+                        {order.total === null ? 'Awaiting delivery quote' : `₦${order.total.toLocaleString()}`}
                       </p>
                       <div
                         className={`inline-block px-4 py-2 rounded-full text-sm font-medium ${getStatusColor(
@@ -169,6 +163,7 @@ export const UserOrders = () => {
                         )}`}
                       >
                         {order.status?.charAt(0).toUpperCase() + order.status?.slice(1)}
+                        {order.quote_status && <p className="text-xs">Quote: {order.quote_status.replaceAll('_', ' ')} · Payment: {order.payment_status}</p>}
                       </div>
                     </div>
 
