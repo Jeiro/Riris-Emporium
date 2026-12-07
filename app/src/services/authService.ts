@@ -1,3 +1,5 @@
+import { accountRole } from './staffOrders';
+import { profileWritePayload } from '../lib/profilePayload';
 import { supabase } from '../lib/supabase';
 import type { LoginCredentials, RegisterData, User } from '../types';
 
@@ -7,6 +9,7 @@ interface AuthTokens {
 }
 
 interface AuthData {
+  confirmationRequired?: boolean;
   user: User;
   accessToken: string;
   refreshToken: string;
@@ -29,6 +32,7 @@ export const authService = {
         email: data.email,
         password: data.password,
         options: {
+          emailRedirectTo: `${window.location.origin}/login`,
           data: {
             name: data.firstName || '',
             lastName: data.lastName || ''
@@ -50,51 +54,22 @@ export const authService = {
         throw new Error('Failed to create user account');
       }
 
-      // Create user profile in database
-      const profileDataToInsert: Record<string, string | null | undefined> = {
-        id: authData.user.id,
-        email: authData.user.email || '',
-        name: data.firstName || '',
-        last_name: data.lastName || '',
-        role: 'customer',
-        phone: data.phone || null,
-        avatar_url: null,
-        bio: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-
-      const { data: insertedProfile, error: profileError } = await supabase
-        .from('users')
-        .insert([profileDataToInsert])
-        .select()
-        .single();
-
-      if (profileError) {
-        if (profileError.message?.includes('permission') || profileError.code === 'PGRST301') {
-          throw new Error('Database permission error. Check RLS policies are correctly set.');
-        }
-        console.debug('Profile sync info:', profileError.code);
+      // The reviewed Auth trigger provisions the UUID profile atomically.
+      // Confirmation-pending signup has no session and must not write/read profiles.
+      if (!authData.session) {
+        return { user: { id: authData.user.id, email: authData.user.email || '',
+          firstName: '', lastName: '', phone: '', role: 'customer' },
+          accessToken: '', refreshToken: '', confirmationRequired: true };
       }
-
-      const session = authData.session;
-
-      if (session) {
-        localStorage.setItem('accessToken', session.access_token);
-        localStorage.setItem('refreshToken', session.refresh_token);
+      if (data.phone) {
+        const { error: phoneError } = await supabase.from('users')
+          .update({ phone: data.phone }).eq('id', authData.user.id);
+        if (phoneError) throw new Error('Account created, but contact details could not be saved. Please sign in and update your profile.');
       }
+      const user = await authService.getMe();
+      return { user, accessToken: authData.session.access_token,
+        refreshToken: authData.session.refresh_token, confirmationRequired: false };
 
-      return {
-        user: {
-          id: authData.user.id,
-          email: authData.user.email || '',
-          firstName: insertedProfile?.name || data.firstName || '',
-          lastName: insertedProfile?.last_name || data.lastName || '',
-          role: insertedProfile?.role || 'customer'
-        },
-        accessToken: session?.access_token || '',
-        refreshToken: session?.refresh_token || ''
-      };
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
       console.error('Registration error:', err);
@@ -120,7 +95,7 @@ export const authService = {
         .eq('id', authData.user.id)
         .single();
 
-      if (profileError && profileError.code !== 'PGRST116') throw profileError;
+      if (profileError || !profileData) throw new Error('Your account profile is unavailable. Please retry or contact the store.');
 
       // Store tokens
       localStorage.setItem('accessToken', authData.session.access_token);
@@ -132,7 +107,8 @@ export const authService = {
           email: authData.user.email || '',
           firstName: profileData?.name || '',
           lastName: profileData?.last_name || '',
-          role: profileData?.role || 'customer'
+          phone: profileData?.phone ?? '',
+          role: await accountRole(authData.user.id, profileData?.role || 'customer')
         },
         accessToken: authData.session.access_token,
         refreshToken: authData.session.refresh_token
@@ -145,14 +121,10 @@ export const authService = {
 
   // Logout
   logout: async (): Promise<void> => {
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error('Supabase logout error:', error);
-    }
-
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
+    if (error) throw new Error('Sign-out could not be confirmed. Please retry before leaving this browser.');
   },
 
   // Refresh token
@@ -191,14 +163,15 @@ export const authService = {
         .eq('id', user.id)
         .single();
 
-      if (profileError && profileError.code !== 'PGRST116') throw profileError;
+      if (profileError || !profileData) throw new Error('Your account profile is unavailable. Please retry or contact the store.');
 
       return {
         id: user.id,
         email: user.email || '',
         firstName: profileData?.name || user.user_metadata?.name || '',
         lastName: profileData?.last_name || user.user_metadata?.lastName || '',
-        role: profileData?.role || 'customer'
+        phone: profileData?.phone ?? '',
+        role: await accountRole(user.id, profileData?.role || 'customer')
       };
     } catch (error: unknown) {
       console.error('Fetch user error:', error);
@@ -253,8 +226,8 @@ export const authService = {
       // Update auth user metadata
       const { error: updateError } = await supabase.auth.updateUser({
         data: {
-          name: data.firstName || '',
-          lastName: data.lastName || ''
+          ...(data.firstName !== undefined ? { name: data.firstName } : {}),
+          ...(data.lastName !== undefined ? { lastName: data.lastName } : {})
         }
       });
       if (updateError) throw updateError;
@@ -262,11 +235,7 @@ export const authService = {
       // Update profile in database
       const { data: profileData, error: profileError } = await supabase
         .from('users')
-        .update({
-          name: data.firstName,
-          last_name: data.lastName,
-          updated_at: new Date().toISOString()
-        })
+        .update(profileWritePayload(data))
         .eq('id', user.id)
         .select()
         .single();
@@ -278,7 +247,8 @@ export const authService = {
         email: user.email || '',
         firstName: profileData?.name || '',
         lastName: profileData?.last_name || '',
-        role: profileData?.role || 'customer'
+        phone: profileData?.phone ?? '',
+        role: await accountRole(user.id, profileData?.role || 'customer')
       };
     } catch (error: unknown) {
       console.error('Update profile error:', error);

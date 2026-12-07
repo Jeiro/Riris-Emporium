@@ -1,11 +1,12 @@
+import { loginDestination } from '../lib/loginDestination';
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, Loader2, ArrowLeft, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Loader2, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../hooks';
 import { useUIStore } from '../store';
 
 interface LocationState {
-  from?: { pathname: string };
+  from?: { pathname: string; search?: string; hash?: string };
 }
 
 export const Login = () => {
@@ -17,7 +18,7 @@ export const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = (location.state as LocationState)?.from?.pathname || '/';
+  const from = loginDestination((location.state as LocationState)?.from, location.search);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,14 +27,10 @@ export const Login = () => {
       await login({ email, password });
       addNotification({ type: 'success', message: 'Welcome back! 👋' });
       navigate(from, { replace: true });
-    } catch { }
+    } catch {
+      // The auth store exposes the sign-in error in the form.
+    }
   };
-
-  const testimonials = [
-    { text: "Absolutely love the quality! My new favorite store.", author: "Amara K." },
-    { text: "Fast shipping, stunning packaging. 10/10 experience.", author: "David O." },
-    { text: "The curation here is unmatched. Always find something special.", author: "Funmi A." },
-  ];
 
   return (
     <div className="min-h-screen flex bg-[#FAF7F2]">
@@ -56,26 +53,9 @@ export const Login = () => {
             </div>
           </Link>
 
-          {/* Center content */}
-          <div>
-            <div className="flex items-center gap-2 mb-6">
-              <Sparkles size={20} className="text-[#D4C4A8]" />
-              <span className="text-[#D4C4A8] text-sm uppercase tracking-widest font-medium">Customer Stories</span>
-            </div>
-            <blockquote className="text-3xl font-light leading-relaxed mb-8" style={{ fontFamily: 'Playfair Display, serif' }}>
-              "Discover elegance, curated just for you."
-            </blockquote>
-
-            {/* Testimonials */}
-            <div className="space-y-4">
-              {testimonials.map((t, i) => (
-                <div key={i} className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl px-5 py-4">
-                  <p className="text-white/90 text-sm italic mb-2">"{t.text}"</p>
-                  <p className="text-[#D4C4A8] text-xs font-medium">— {t.author}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <p className="text-3xl font-light leading-relaxed" style={{ fontFamily: 'Playfair Display, serif' }}>
+            Sign in to view your cart and track your orders.
+          </p>
 
           {/* Bottom */}
           <p className="text-white/40 text-xs">
@@ -133,9 +113,7 @@ export const Login = () => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-sm font-semibold text-[#5D3A1A]">Password</label>
-                <Link to="/forgot-password" className="text-xs text-[#8B5A2B] hover:text-[#6B4423] transition-colors">
-                  Forgot password?
-                </Link>
+                <Link className="text-xs text-[#8B5A2B] underline" to="/forgot-password">Forgot password?</Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A67B5B]" size={18} />

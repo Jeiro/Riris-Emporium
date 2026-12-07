@@ -27,6 +27,7 @@ export const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   const { register, isLoading, error, clearError } = useAuth();
   const { addNotification } = useUIStore();
@@ -44,6 +45,7 @@ export const Register = () => {
     e.preventDefault();
     clearError();
     setPasswordError('');
+    setConfirmationPending(false);
 
     if (formData.password !== formData.confirmPassword) {
       setPasswordError('Passwords do not match');
@@ -56,7 +58,7 @@ export const Register = () => {
     }
 
     try {
-      await register({
+      const result = await register({
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
@@ -64,12 +66,13 @@ export const Register = () => {
         phone: formData.phone || undefined
       });
 
+      if (result.confirmationRequired) { setConfirmationPending(true); return; }
       addNotification({
         type: 'success',
         message: 'Account created successfully!'
       });
       navigate('/');
-    } catch (err) {
+    } catch {
       // Error handled by store
     }
   };
@@ -139,6 +142,10 @@ export const Register = () => {
             </div>
           )}
 
+          {confirmationPending && <div role="status" className="p-4 bg-white border border-[#D4C4A8] rounded-2xl text-[#5D3A1A]">
+            If this address is eligible, check your inbox for a confirmation link, then sign in.
+            You are not signed in yet. <Link className="underline" to="/login">Go to sign in</Link>
+          </div>}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">

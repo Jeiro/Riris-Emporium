@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { verifiedRevenue } from '../../services/revenueService';
+import { verifiedSession } from '../../lib/verifiedSession';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -20,7 +22,7 @@ import { AdminLayout } from '../../components/layout/AdminLayout';
 interface Order {
   id: string;
   order_number: string;
-  total: number;
+  total: number | null;
   status: string;
   created_at: string;
   user_id: string;
@@ -40,7 +42,7 @@ interface RecentOrder {
   order_number: string;
   customer_name: string;
   customer_email: string;
-  total: number;
+  total: number | null;
   status: string;
   created_at: string;
 }
@@ -64,19 +66,23 @@ const StatusBadge = ({ status }: { status: string }) => {
 };
 
 export const AdminDashboard = () => {
+  const { user } = useAuth();
+  return <DashboardContent key={user?.id || 'guest'} />;
+};
+const DashboardContent = () => {
   const { user, isAdmin } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
 
-  useEffect(() => {
-    if (!isAdmin) { setIsLoading(false); return; }
-    fetchStats();
-  }, [isAdmin]);
-
-  const fetchStats = async () => {
+  const [error, setError] = useState('');
+  const generation = useRef({ value: 0 });
+  const fetchStats = useCallback(async () => {
+    const request = ++generation.current.value;
+    const current = () => request === generation.current.value && verifiedSession.getState().userId === user?.id;
+    if (!isAdmin || !user) return;
     try {
-      setIsLoading(true);
+      setIsLoading(true); setError(''); setStats(null); setRecentOrders([]);
       const { data: orders, error: ordersError } = await supabase
         .from('orders').select('*').order('created_at', { ascending: false });
       if (ordersError) throw ordersError;
@@ -85,9 +91,11 @@ export const AdminDashboard = () => {
         .from('users').select('id').eq('role', 'customer');
       if (usersError) throw usersError;
 
+      const revenue = await verifiedRevenue();
+      if (!current()) return;
       const orderList = orders || [];
       setStats({
-        totalRevenue:    orderList.reduce((s, o: Order) => s + (o.total || 0), 0),
+        totalRevenue:    revenue,
         totalOrders:     orderList.length,
         totalCustomers:  users?.length || 0,
         pendingOrders:   orderList.filter((o: Order) => o.status === 'pending').length,
@@ -110,19 +118,24 @@ export const AdminDashboard = () => {
             order_number: order.order_number || `#${order.id.slice(0, 8).toUpperCase()}`,
             customer_name: u ? `${u.name || ''} ${u.last_name || ''}`.trim() || 'Customer' : 'Guest',
             customer_email: u?.email || '',
-            total: order.total || 0,
+            total: order.total,
             status: order.status || 'pending',
             created_at: order.created_at,
           } as RecentOrder;
         })
       );
-      setRecentOrders(enriched);
+      if (current()) setRecentOrders(enriched);
     } catch (err) {
-      if (import.meta.env.DEV) console.error('Dashboard stats error:', err);
+      if (current()) { setStats(null); setRecentOrders([]); setError(err instanceof Error ? err.message : 'Dashboard data unavailable.'); }
     } finally {
-      setIsLoading(false);
+      if (current()) setIsLoading(false);
     }
-  };
+  }, [isAdmin, user]);
+  useEffect(() => {
+    const counter = generation.current;
+    const timer = setTimeout(() => void fetchStats(), 0);
+    return () => { clearTimeout(timer); counter.value++; };
+  }, [fetchStats]);
 
   if (!isAdmin) {
     return (
@@ -140,13 +153,17 @@ export const AdminDashboard = () => {
     );
   }
 
+  if (error) return <AdminLayout><div role="alert" className="p-8 text-[#5D3A1A]">
+    <p>{error}</p><button className="btn-primary mt-4" onClick={() => void fetchStats()}>Retry dashboard</button>
+  </div></AdminLayout>;
+
   const statCards = [
     {
-      label: 'Total Revenue',
+      label: 'Verified Revenue',
       value: `₦${(stats?.totalRevenue || 0).toLocaleString()}`,
       icon: DollarSign,
       bg: 'bg-emerald-500',
-      change: '+12.5%',
+      change: null,
       positive: true,
     },
     {
@@ -154,7 +171,7 @@ export const AdminDashboard = () => {
       value: stats?.totalOrders || 0,
       icon: ShoppingCart,
       bg: 'bg-blue-500',
-      change: '+8.2%',
+      change: null,
       positive: true,
     },
     {
@@ -162,7 +179,7 @@ export const AdminDashboard = () => {
       value: stats?.totalCustomers || 0,
       icon: Users,
       bg: 'bg-purple-500',
-      change: '+5.1%',
+      change: null,
       positive: true,
     },
     {
@@ -301,7 +318,7 @@ export const AdminDashboard = () => {
                         {new Date(order.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
                       <td className="px-6 py-4 text-right font-bold text-[#5D3A1A]">
-                        ₦{order.total.toLocaleString()}
+                        {order.total === null ? 'Awaiting delivery quote' : `₦${order.total.toLocaleString()}`}
                       </td>
                       <td className="px-6 py-4 text-center">
                         <StatusBadge status={order.status} />
