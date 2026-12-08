@@ -233,7 +233,7 @@ const CheckoutForm = () => {
                       required
                     />
                   </div>
-                  <div className="grid sm:grid-cols-3 gap-6">
+                  <div className="grid sm:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label htmlFor="city" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">City *</label>
                       <input id="city" required name="city" value={formData.city} onChange={handleChange} className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A]" />
@@ -241,10 +241,6 @@ const CheckoutForm = () => {
                     <div className="space-y-2">
                       <label htmlFor="state" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">State *</label>
                       <input id="state" required name="state" value={formData.state} onChange={handleChange} className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A]" />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="zipCode" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">Zip Code</label>
-                      <input id="zipCode" name="zipCode" value={formData.zipCode} onChange={handleChange} className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A]" />
                     </div>
                   </div>
                 </div>
