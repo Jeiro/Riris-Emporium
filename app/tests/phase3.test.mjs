@@ -146,8 +146,8 @@ test('manual-delivery creation leaves fee and final total unset and cannot accep
  assert.equal('taxMinor' in order,false);assert.equal('discountMinor' in order,false);
  for(const extra of [{deliveryMinor:0},{quoteStatus:'confirmed'},{taxMinor:0},{discountMinor:0}]) await assert.rejects(f.app.createPendingOrder('A',{...request(),...extra}),code('INVALID_REQUEST'));
  await assert.rejects(f.app.verifyManualPayment('ADMIN',verification(order)),code('INVALID_TRANSITION'));
- const draft=savedOrderDraft(order);assert.ok(draft.message.includes('Delivery fee to be confirmed by the seller.'));
- assert.ok(draft.message.includes('Product subtotal: ₦2,501.00'));assert.ok(draft.message.includes('not the final payment amount'));
+ const draft=savedOrderDraft(order);assert.ok(draft.message.includes('Please confirm availability'));
+ assert.ok(draft.message.includes('Product subtotal: ₦2,501.00'));assert.ok(draft.message.includes('send your bank details'));
  assert.ok(!draft.message.includes('Final payable amount:'));assert.ok(!draft.message.includes('Tax:'));
 });
 test('explicit zero and positive delivery agreements calculate subtotal plus delivery only',async()=>{

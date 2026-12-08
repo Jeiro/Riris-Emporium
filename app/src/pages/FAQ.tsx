@@ -50,15 +50,15 @@ export const FAQ = () => {
       items: [
         {
           question: 'How do I place an order?',
-          answer: 'Sign in, add products to your cart and enter your delivery details. Select Order via WhatsApp, then tap Send in the shop chat. Our team replies with the delivery fee, final total and bank account details.'
+          answer: 'Sign in, add products to your cart and enter your delivery details. Select Order via WhatsApp, then tap Send in the shop chat. Our team replies with the final amount and bank account details.'
         },
         {
           question: 'How long does shipping take?',
-          answer: 'Standard shipping takes 3-5 business days within Lagos and 5-7 business days for other states in Nigeria. Express shipping is available for 1-2 business days delivery at an additional cost.'
+          answer: 'Standard shipping takes 3-5 business days within Lagos and 5-7 business days for other states in Nigeria. Express shipping is available for 1-2 business days delivery.'
         },
         {
           question: 'How much does shipping cost?',
-          answer: 'The shop uses your delivery address to confirm the delivery fee and final total before you pay.'
+          answer: 'Checkout shows the cost of your items. You and the shop agree any delivery fee separately on WhatsApp before payment.'
         },
         {
           question: 'Can I change or cancel my order?',

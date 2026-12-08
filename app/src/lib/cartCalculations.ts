@@ -54,18 +54,13 @@ export function priceCartLines(lines: CartLine[], catalog: CatalogPrice[]) {
   return { items, notices, canCheckout: items.length > 0 && stockAvailable };
 }
 
-// Display estimates only. Retain the existing checkout assumptions, not a verified
-// tax/shipping policy: 7.5% of subtotal, ₦2,500 delivery, free above ₦10,000.
-// A future trusted backend must independently price and settle every payment.
 export function calculateCartTotals(items: Pick<CartItem, 'price' | 'quantity'>[], discountAmount = 0) {
   const subtotalMinor = items.reduce((sum, item) => sum + toMinorUnits(item.price) * quantity(item.quantity), 0);
   if (!Number.isSafeInteger(subtotalMinor)) throw new Error('Cart amount is too large.');
   const discountMinor = items.length ? Math.min(toMinorUnits(discountAmount), subtotalMinor) : 0;
-  const taxMinor = Math.round(subtotalMinor * 75 / 1000);
-  const shippingMinor = !items.length || subtotalMinor > 1_000_000 ? 0 : 250_000;
-  const totalMinor = subtotalMinor + taxMinor + shippingMinor - discountMinor;
+  const totalMinor = subtotalMinor - discountMinor;
   if (!Number.isSafeInteger(totalMinor)) throw new Error('Cart amount is too large.');
-  return { subtotal: subtotalMinor / 100, tax: taxMinor / 100, shipping: shippingMinor / 100,
+  return { subtotal: subtotalMinor / 100, tax: 0, shipping: 0,
     discount: discountMinor / 100, total: totalMinor / 100 };
 }
 

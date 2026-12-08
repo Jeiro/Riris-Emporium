@@ -31,7 +31,7 @@ export const Home = () => {
   }, []);
 
   const features = [
-    { icon: Truck, title: 'Delivery quote', description: 'Agreed with the store before payment', color: 'bg-emerald-50 text-emerald-600' },
+    { icon: Truck, title: 'Delivery arrangements', description: 'Confirm with the shop on WhatsApp', color: 'bg-emerald-50 text-emerald-600' },
     { icon: Shield, title: 'WhatsApp Ordering', description: 'Confirm details with our team', color: 'bg-blue-50 text-blue-600' },
     { icon: RefreshCw, title: 'Easy Returns', description: '30-day return policy', color: 'bg-amber-50 text-amber-600' },
     { icon: Headphones, title: '24/7 Support', description: 'Dedicated support team', color: 'bg-purple-50 text-purple-600' }

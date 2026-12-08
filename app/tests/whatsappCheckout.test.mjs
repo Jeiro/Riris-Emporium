@@ -8,9 +8,9 @@ test('single product draft uses actual quantities and shared merchandise subtota
   const draft = createWhatsAppOrder([item(2500, 2)], customer, true);
   assert.equal(draft.subtotal, 5000);
   assert.ok(draft.message.includes('Quantity: 2\nUnit Price: ₦2,500.00\nTotal: ₦5,000.00'));
-  assert.ok(draft.message.includes('Estimated Total (items only): ₦5,000.00'));
-  assert.ok(draft.message.includes('Delivery: To be confirmed'));
-  assert.ok(draft.message.includes('Taxes and discounts: To be confirmed'));
+  assert.ok(draft.message.includes('Items total: ₦5,000.00'));
+  assert.ok(!draft.message.includes('Delivery: To be confirmed'));
+  assert.doesNotMatch(draft.message, /tax|shipping fee/i);
 });
 test('multiple products and quantity changes recalculate without stale totals', () => {
   assert.equal(createWhatsAppOrder([item(2500, 2), item(1500)], customer, true).subtotal, 6500);

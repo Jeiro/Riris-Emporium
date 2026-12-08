@@ -230,7 +230,7 @@ export const ProductDetail = () => {
                 )}
                 {activeTab === 'shipping' && (
                   <ul className="space-y-3">
-                    {['Free standard delivery on orders over ₦10,000', 'Express delivery available (2-3 business days)', '30-day easy return policy'].map((item, i) => (
+                    {['Standard delivery available', 'Express delivery available (2-3 business days)', '30-day easy return policy'].map((item, i) => (
                       <li key={i} className="flex items-start gap-3 text-sm text-[#5D3A1A]/80">
                         <Check size={16} className="text-emerald-500 mt-0.5 flex-shrink-0" />
                         <span>{item}</span>
@@ -305,7 +305,7 @@ export const ProductDetail = () => {
             {/* Trust Features */}
             <div className="grid grid-cols-3 gap-2 py-8 border-t border-[#E8DFD0]">
               {[
-                { icon: Truck, text: 'Free Shipping', sub: 'On all orders' },
+                { icon: Truck, text: 'Delivery', sub: 'Arranged with the shop' },
                 { icon: Shield, text: 'Secure Payment', sub: 'Safe & Encrypted' },
                 { icon: RefreshCw, text: 'Easy Returns', sub: '30-day window' }
               ].map((item, i) => (

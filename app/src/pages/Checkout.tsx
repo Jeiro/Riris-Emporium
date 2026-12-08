@@ -304,21 +304,9 @@ const CheckoutForm = () => {
                   ))}
                 </div>
 
-                {/* Subtotals */}
-                <div className="space-y-3 pt-6 border-t border-[#F5F1E8]">
-                  <div className="flex justify-between items-center text-sm font-medium">
-                    <span className="text-[#A67B5B]">Subtotal</span>
-                    <span className="text-[#5D3A1A]">₦{calculatedSubtotal.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-sm font-medium gap-4"><span className="text-[#A67B5B]">Delivery</span><span className="text-[#5D3A1A]">To be confirmed</span></div>
-                  <div className="flex justify-between items-center text-sm font-medium gap-4"><span className="text-[#A67B5B]">Taxes and discounts</span><span className="text-[#5D3A1A]">To be confirmed</span></div>
-
-                  <div className="pt-6 border-t border-[#F5F1E8] flex justify-between items-end">
-                    <div>
-                      <p className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest">Estimated Total (items only)</p>
-                      <p className="text-3xl font-bold text-[#8B5A2B] mt-1">₦{calculatedSubtotal.toLocaleString()}</p>
-                    </div>
-                  </div>
+                <div className="pt-6 border-t border-[#F5F1E8]">
+                  <p className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest">Items total</p>
+                  <p className="text-3xl font-bold text-[#8B5A2B] mt-1">₦{calculatedSubtotal.toLocaleString()}</p>
                 </div>
 
                 {/* Trust Badges */}
@@ -327,7 +315,7 @@ const CheckoutForm = () => {
                     <Truck size={18} className="text-[#8B5A2B]" />
                     <div>
                       <p className="text-[10px] font-bold text-[#5D3A1A] uppercase tracking-wider">Delivery arrangements</p>
-                      <p className="text-[9px] text-[#A67B5B]">Timing and fee confirmed by our team</p>
+                      <p className="text-[9px] text-[#A67B5B]">Agree delivery costs separately with the shop on WhatsApp.</p>
                     </div>
                   </div>
 

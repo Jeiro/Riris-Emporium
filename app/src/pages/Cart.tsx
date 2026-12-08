@@ -7,7 +7,7 @@ export const CartPage = () => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading } = useAuth();
   const location = useLocation();
-  const { items, isLoading, updateQuantity, removeItem, subtotal, tax, shipping, total, discount, error, retry, status, canCheckout, notices } = useCart();
+  const { items, isLoading, updateQuantity, removeItem, subtotal, total, discount, error, retry, status, canCheckout, notices } = useCart();
 
   useEffect(() => {
     if (!authLoading && !error && !user) navigate('/login', { replace: true, state: { from: location } });
@@ -158,22 +158,12 @@ export const CartPage = () => {
               </h2>
 
               <div className="space-y-3 mb-5">
-                <div className="flex justify-between text-sm text-[#A67B5B]">
-                  <span>Subtotal ({items.length} items)</span>
-                  <span>₦{subtotal.toLocaleString()}</span>
-                </div>
-                {tax > 0 && (
+                {discount > 0 && (
                   <div className="flex justify-between text-sm text-[#A67B5B]">
-                    <span>Estimated tax (7.5%)</span>
-                    <span>₦{tax.toLocaleString()}</span>
+                    <span>Subtotal ({items.length} items)</span>
+                    <span>₦{subtotal.toLocaleString()}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-sm text-[#A67B5B]">
-                  <span>Estimated shipping</span>
-                  <span className={shipping === 0 ? 'text-emerald-600 font-medium' : ''}>
-                    {shipping === 0 ? 'FREE' : `₦${shipping.toLocaleString()}`}
-                  </span>
-                </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="flex items-center gap-1.5 text-emerald-600"><Tag size={12} /> Discount</span>
@@ -184,12 +174,9 @@ export const CartPage = () => {
 
               <div className="border-t border-[#F5F1E8] pt-4 mb-6">
                 <div className="flex justify-between font-bold text-[#5D3A1A]">
-                  <span className="text-lg">Estimated total</span>
+                  <span className="text-lg">Items total</span>
                   <span className="text-xl text-[#8B5A2B]">₦{total.toLocaleString()}</span>
                 </div>
-                {subtotal > 10000 && (
-                  <p className="text-xs text-emerald-600 mt-2 flex items-center gap-1">✓ Free shipping estimate — confirmation required</p>
-                )}
               </div>
 
               <button
@@ -201,7 +188,7 @@ export const CartPage = () => {
               </button>
 
               <p className="text-xs text-center text-[#A67B5B] flex items-center justify-center gap-1">
-                Estimates only. Final amount and payment details confirmed on WhatsApp.
+                Agree delivery separately with the shop on WhatsApp before paying.
               </p>
             </div>
           </div>

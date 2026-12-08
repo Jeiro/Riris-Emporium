@@ -5,22 +5,22 @@ import { validatePublicConfig } from '../src/lib/publicConfig.ts';
 import { loginDestination } from '../src/lib/loginDestination.ts';
 const line = (price, quantity = 1) => ({ price, quantity });
 
-test('shared totals retain checkout tax and shipping estimates', () => {
-  assert.deepEqual(calculateCartTotals([line(2500, 2), line(1500)]), { subtotal: 6500, tax: 487.5, shipping: 2500, discount: 0, total: 9487.5 });
+test('shared totals include merchandise only', () => {
+  assert.deepEqual(calculateCartTotals([line(2500, 2), line(1500)]), { subtotal: 6500, tax: 0, shipping: 0, discount: 0, total: 6500 });
 });
 test('empty cart has no shipping, tax, discount or total', () => {
   assert.deepEqual(calculateCartTotals([], 500), { subtotal: 0, tax: 0, shipping: 0, discount: 0, total: 0 });
 });
 test('quantity changes and removal recalculate from line items', () => {
-  assert.equal(calculateCartTotals([line(2500)]).total, 5187.5);
-  assert.equal(calculateCartTotals([line(2500, 3)]).total, 10562.5);
+  assert.equal(calculateCartTotals([line(2500)]).total, 2500);
+  assert.equal(calculateCartTotals([line(2500, 3)]).total, 7500);
   assert.equal(calculateCartTotals([line(2500, 3), line(1500)]).subtotal, 9000);
 });
-test('rounding uses currency minor units and preserves existing shipping boundary', () => {
+test('rounding uses currency minor units and never adds checkout charges', () => {
   assert.equal(calculateCartTotals([line(0.1, 3), line(0.2)]).subtotal, 0.5);
-  assert.equal(calculateCartTotals([line(10000)]).shipping, 2500);
+  assert.equal(calculateCartTotals([line(10000)]).shipping, 0);
   assert.equal(calculateCartTotals([line(10000.01)]).shipping, 0);
-  assert.equal(calculateCartTotals([line(19.99, 3)]).tax, 4.5);
+  assert.equal(calculateCartTotals([line(19.99, 3)]).total, 59.97);
 });
 test('invalid prices, quantities and unsafe sums fail rather than display zero', () => {
   for (const count of [0, -1, 1.2, NaN, Infinity, '2', 10000]) assert.throws(() => quantity(count));

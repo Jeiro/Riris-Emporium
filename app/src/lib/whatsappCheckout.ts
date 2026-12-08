@@ -36,8 +36,6 @@ export function createWhatsAppOrder(items: CartLine[], customer: CheckoutCustome
   if (!available || !items.length) throw new Error('Your cart must contain available products before ordering. Please review your cart.');
   if (items.length > 100) throw new Error('This order is too large for a WhatsApp draft. Please reduce the number of items.');
   const { name, phone, email, address, city, state, zip } = validateCheckoutCustomer(customer);
-  // Task 3 remains the arithmetic source. Only its merchandise subtotal is quoted:
-  // shipping, tax and discounts have not been approved as final business charges.
   const { subtotal } = calculateCartTotals(items);
   const lines = items.map((item, index) => {
     if (!item.productId || item.variantId) throw new Error('A cart item needs review before ordering.');
@@ -47,10 +45,10 @@ export function createWhatsAppOrder(items: CartLine[], customer: CheckoutCustome
   });
   const message = [
     'Hello Riris Emporium!', 'I would like to place an order.', 'ORDER SUMMARY', lines.join('\n\n'),
-    `Subtotal: ${money(subtotal)}\nDelivery: To be confirmed\nTaxes and discounts: To be confirmed\nEstimated Total (items only): ${money(subtotal)}`,
+    `Items total: ${money(subtotal)}`,
     'CUSTOMER INFORMATION',
     `Name: ${name}\nPhone: ${phone}\nEmail: ${email}\nDelivery Address: ${address}\nCity: ${city}\nState: ${state}${zip ? `\nPostal Code: ${zip}` : ''}`,
-    'Please confirm the final total, including any delivery fee, and send your bank account details so I can make payment.',
+    'Please confirm the final amount and send your bank account details so I can make payment.',
     'Thank you!',
   ].join('\n\n');
   const url = `${WHATSAPP_URL}?text=${encodeURIComponent(message)}`;

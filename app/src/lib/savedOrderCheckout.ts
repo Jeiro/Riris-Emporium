@@ -56,8 +56,7 @@ export function savedOrderDraft(value: unknown) {
     'Hello Riris Emporium!', `Order reference: ${receipt.reference}`, 'Payment status: Pending — no payment has been verified.',
     items.map((item,i) => `${i+1}. ${item.name}\nQuantity: ${item.quantity}\nUnit price: ${format(item.unitAmountMinor)}\nLine total: ${format(item.lineAmountMinor)}`).join('\n\n'),
     `Product subtotal: ${format(subtotal)}`,
-    confirmed ? `Quote revision: ${receipt.quoteRevision}\nConfirmed delivery fee: ${format(delivery!)}\nFinal payable amount: ${format(total!)}`
-      : 'Delivery fee to be confirmed by the seller.\nThe product subtotal is not the final payment amount.',
+    ...(confirmed ? [`Quote revision: ${receipt.quoteRevision}\nConfirmed delivery fee: ${format(delivery!)}\nFinal payable amount: ${format(total!)}`] : []),
     `Name: ${customer.firstName} ${customer.lastName}`.trim(), `Phone: ${customer.phone}`, `Email: ${customer.email}`,
     `Delivery address: ${customer.address}, ${customer.city}, ${customer.state}${customer.zipCode ? `, ${customer.zipCode}` : ''}`,
     'Please confirm availability and the final amount, then send your bank details privately. Thank you!',

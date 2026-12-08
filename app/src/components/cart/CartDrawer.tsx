@@ -12,8 +12,6 @@ export const CartDrawer = () => {
     updateQuantity,
     removeItem,
     subtotal: calculatedSubtotal,
-    tax: calculatedTax,
-    shipping: calculatedShipping,
     total: calculatedTotal,
     discount, error, retry, notices, canCheckout, status,
   } = useCart();
@@ -191,21 +189,15 @@ export const CartDrawer = () => {
             <div className="border-t border-[#E8DFD0] p-4 space-y-4 bg-white">
               {/* Summary */}
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between text-[#A67B5B]">
-                  <span>Subtotal</span>
-                  <span>₦{calculatedSubtotal.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-[#A67B5B]">
-                  <span>Estimated tax (7.5%)</span>
-                  <span>₦{calculatedTax.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-[#A67B5B]">
-                  <span>Estimated shipping</span>
-                  <span>{calculatedShipping === 0 ? 'Free' : `₦${(calculatedShipping as number).toLocaleString()}`}</span>
-                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-[#A67B5B]">
+                    <span>Subtotal</span>
+                    <span>₦{calculatedSubtotal.toLocaleString()}</span>
+                  </div>
+                )}
                 {discount > 0 && <div className="flex justify-between text-[#A67B5B]"><span>Estimated discount</span><span>-₦{discount.toLocaleString()}</span></div>}
                 <div className="flex justify-between text-lg font-semibold text-[#5D3A1A] pt-2 border-t border-[#E8DFD0]">
-                  <span>Estimated total</span>
+                  <span>Items total</span>
                   <span>₦{calculatedTotal.toLocaleString()}</span>
                 </div>
               </div>

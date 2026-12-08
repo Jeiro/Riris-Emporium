@@ -19,9 +19,7 @@ export const Shipping = () => {
     {
       title: 'Standard Shipping',
       duration: '3-7 Business Days',
-      price: '₦1,500 - ₦2,500',
       features: [
-        'Free on orders over ₦10,000',
         '3-5 days within Lagos',
         '5-7 days for other states',
         'Tracking included'
@@ -30,7 +28,6 @@ export const Shipping = () => {
     {
       title: 'Express Shipping',
       duration: '1-2 Business Days',
-      price: '₦3,500 - ₦5,000',
       features: [
         'Next-day delivery in Lagos',
         '1-2 days for major cities',
@@ -111,7 +108,6 @@ export const Shipping = () => {
                     <p className="text-[#A67B5B]">{option.duration}</p>
                   </div>
                 </div>
-                <p className="text-2xl font-bold text-[#8B5A2B] mb-6">{option.price}</p>
                 <ul className="space-y-3">
                   {option.features.map((feature, idx) => (
                     <li key={idx} className="flex items-center gap-3">
@@ -192,7 +188,7 @@ export const Shipping = () => {
               {
                 step: '1',
                 title: 'Place Order',
-                description: 'Complete your purchase and select your preferred shipping method at checkout.'
+                description: 'Enter your delivery address at checkout and confirm arrangements with the shop on WhatsApp.'
               },
               {
                 step: '2',
