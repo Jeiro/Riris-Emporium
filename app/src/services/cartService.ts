@@ -40,7 +40,8 @@ async function changeCart(context: CartRequest, change: (row: CartRow, lines: Ca
   if (requiredProductId && !resolved.canCheckout) throw new Error('There is not enough stock for this quantity.');
   await assertAccount(context);
   // Existing columns only. Stored total is a display estimate, never settlement authority.
-  const payload = { items: resolved.items, total: resolved.total, coupon: resolved.coupon ?? null,
+  const savedItems = resolved.items.map(line => { const { stock, ...saved } = line; void stock; return saved; });
+  const payload = { items: savedItems, total: resolved.total, coupon: resolved.coupon ?? null,
     discount_amount: resolved.discount ?? 0, updated_at: new Date().toISOString() };
   if (!row.id && !resolved.items.length) return resolved;
   let saved: CartRow | null;

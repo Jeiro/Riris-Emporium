@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Minus, Plus, Trash2, ShoppingBag, ArrowLeft, ArrowRight, Tag } from 'lucide-react';
 import { useCart, useAuth } from '../hooks';
+import { atStockLimit, cartUnitCount } from '../lib/cartCalculations';
 
 export const CartPage = () => {
   const navigate = useNavigate();
@@ -67,7 +68,7 @@ export const CartPage = () => {
             <h1 className="text-3xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>
               Shopping Cart
             </h1>
-            <p className="text-sm text-[#A67B5B] mt-0.5">{items.length} item{items.length !== 1 ? 's' : ''} in your cart</p>
+            <p className="text-sm text-[#A67B5B] mt-0.5">{cartUnitCount(items)} item{cartUnitCount(items) !== 1 ? 's' : ''} in your cart</p>
           </div>
         </div>
 
@@ -114,7 +115,8 @@ export const CartPage = () => {
                       <button
                         aria-label={`Increase quantity of ${item.name}`}
                         onClick={() => updateQuantity(getProductId(item.productId), item.quantity + 1, item.variantId)}
-                        disabled={isLoading}
+                        disabled={isLoading || atStockLimit(item)}
+                        title={atStockLimit(item) ? 'No more in stock' : undefined}
                         className="w-9 h-9 flex items-center justify-center text-[#A67B5B] hover:bg-[#F5F1E8] disabled:opacity-40 transition-colors"
                       >
                         <Plus size={14} />
@@ -160,7 +162,7 @@ export const CartPage = () => {
               <div className="space-y-3 mb-5">
                 {discount > 0 && (
                   <div className="flex justify-between text-sm text-[#A67B5B]">
-                    <span>Subtotal ({items.length} items)</span>
+                    <span>Subtotal ({cartUnitCount(items)} item{cartUnitCount(items) !== 1 ? 's' : ''})</span>
                     <span>₦{subtotal.toLocaleString()}</span>
                   </div>
                 )}

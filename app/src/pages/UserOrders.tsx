@@ -4,7 +4,6 @@ import { ArrowLeft, Eye, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks';
 import { verifiedSession } from '../lib/verifiedSession';
-import { Layout } from '../components/layout/Layout';
 
 interface Order {
   id: string;
@@ -73,16 +72,16 @@ const CustomerOrders = () => {
 
   if (isLoading) {
     return (
-      <Layout>
+      <>
         <div className="min-h-screen flex items-center justify-center">
           <Loader2 className="animate-spin text-[#8B5A2B]" size={48} />
         </div>
-      </Layout>
+      </>
     );
   }
 
   return (
-    <Layout>
+    <>
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 py-8">
           {/* Header */}
@@ -182,6 +181,6 @@ const CustomerOrders = () => {
           )}
         </div>
       </div>
-    </Layout>
+    </>
   );
 };

@@ -15,6 +15,12 @@ interface AuthData {
   refreshToken: string;
 }
 
+// Account facts that live on the Supabase Auth record, not the profile row.
+const accountFacts = (account: { created_at?: string; email_confirmed_at?: string | null }) => ({
+  createdAt: account.created_at,
+  emailVerified: Boolean(account.email_confirmed_at),
+});
+
 export const authService = {
   // Register with Supabase only
   register: async (data: RegisterData): Promise<AuthData> => {
@@ -108,7 +114,8 @@ export const authService = {
           firstName: profileData?.name || '',
           lastName: profileData?.last_name || '',
           phone: profileData?.phone ?? '',
-          role: await accountRole(authData.user.id, profileData?.role || 'customer')
+          role: await accountRole(authData.user.id, profileData?.role || 'customer'),
+          ...accountFacts(authData.user)
         },
         accessToken: authData.session.access_token,
         refreshToken: authData.session.refresh_token
@@ -171,7 +178,8 @@ export const authService = {
         firstName: profileData?.name || user.user_metadata?.name || '',
         lastName: profileData?.last_name || user.user_metadata?.lastName || '',
         phone: profileData?.phone ?? '',
-        role: await accountRole(user.id, profileData?.role || 'customer')
+        role: await accountRole(user.id, profileData?.role || 'customer'),
+        ...accountFacts(user)
       };
     } catch (error: unknown) {
       console.error('Fetch user error:', error);

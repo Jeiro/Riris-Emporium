@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import { useCart } from '../../hooks';
+import { atStockLimit, cartUnitCount } from '../../lib/cartCalculations';
 import { useUIStore } from '../../store';
 
 export const CartDrawer = () => {
@@ -61,7 +62,7 @@ export const CartDrawer = () => {
           <div className="flex items-center gap-3">
             <ShoppingBag className="text-[#8B5A2B]" size={24} />
             <h2 className="text-xl font-semibold text-[#5D3A1A]">
-              Your Cart ({items.length})
+              Your Cart ({cartUnitCount(items)})
             </h2>
           </div>
           <button
@@ -152,7 +153,9 @@ export const CartDrawer = () => {
                                 item.variantId
                               )
                             }
-                            disabled={isLoading}
+                            disabled={isLoading || atStockLimit(item)}
+                            aria-label={`Increase quantity of ${item.name}`}
+                            title={atStockLimit(item) ? 'No more in stock' : undefined}
                             className="w-8 h-8 flex items-center justify-center bg-[#F5F1E8] hover:bg-[#E8DFD0] rounded-lg transition-colors disabled:opacity-50"
                           >
                             <Plus size={16} />

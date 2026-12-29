@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from './supabase';
+import { needsReverification } from './authEvents.ts';
 
 // Verify with Auth; persisted UI state is not proof of a current session.
 export const verifiedSession = create<{ userId: string | null; isLoading: boolean; error: string | null }>(() => ({
@@ -31,7 +32,8 @@ export function clearVerifiedUser() {
 export function initializeVerifiedUser() {
   if (started) return;
   started = true;
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (!needsReverification(event, session?.user.id ?? null, verifiedSession.getState())) return;
     const change = ++revision;
     verifiedSession.setState({ userId: null, isLoading: Boolean(session), error: null });
     if (session) setTimeout(() => {

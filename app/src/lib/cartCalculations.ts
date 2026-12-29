@@ -1,6 +1,7 @@
 import type { Cart, CartItem } from '../types';
 
-export interface CartLine extends Omit<CartItem, 'productId'> { productId: string }
+// stock is the live catalog stock, attached when pricing; it is never saved with the cart.
+export interface CartLine extends Omit<CartItem, 'productId'> { productId: string; stock?: number }
 export interface CatalogPrice { id: string; name: string; price: number; image?: string | null; stock?: number }
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 export function quantity(value: unknown): number {
@@ -49,10 +50,15 @@ export function priceCartLines(lines: CartLine[], catalog: CatalogPrice[]) {
       stockAvailable = false;
       notices.push(`${product.name} does not have enough stock. Reduce the quantity or remove it before checkout.`);
     }
-    items.push({ ...line, name: product.name, image: product.image || '', price: toMinorUnits(product.price) / 100 });
+    items.push({ ...line, name: product.name, image: product.image || '', price: toMinorUnits(product.price) / 100,
+      ...(typeof product.stock === 'number' ? { stock: product.stock } : {}) });
   }
   return { items, notices, canCheckout: items.length > 0 && stockAvailable };
 }
+
+export const cartUnitCount = (items: { quantity: number }[]) => items.reduce((sum, item) => sum + item.quantity, 0);
+// Unknown stock never blocks; the server still re-checks stock when the order is placed.
+export const atStockLimit = (item: { quantity: number; stock?: number }) => item.stock !== undefined && item.quantity >= item.stock;
 
 export function calculateCartTotals(items: Pick<CartItem, 'price' | 'quantity'>[], discountAmount = 0) {
   const subtotalMinor = items.reduce((sum, item) => sum + toMinorUnits(item.price) * quantity(item.quantity), 0);
