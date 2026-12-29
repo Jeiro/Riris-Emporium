@@ -6,6 +6,8 @@ import { clearVerifiedUser, refreshVerifiedUser, verifiedSession } from '../lib/
 
 let authIntent = 0;
 let profileRequest = 0;
+// Set while login/register run: they load the profile themselves.
+let signingIn = 0;
 
 interface AuthState {
   user: User | null;
@@ -33,6 +35,7 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (credentials) => {
         const intent = ++authIntent;
+        signingIn = intent;
         clearVerifiedUser();
         set({ user: null, isAuthenticated: false, isLoading: true, error: null });
         try {
@@ -44,11 +47,14 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           if (intent === authIntent) set({ user: null, isAuthenticated: false, isLoading: false, error: error instanceof Error ? error.message : 'Login failed' });
           throw error;
+        } finally {
+          if (signingIn === intent) signingIn = 0;
         }
       },
 
       register: async (data) => {
         const intent = ++authIntent;
+        signingIn = intent;
         clearVerifiedUser();
         set({ user: null, isAuthenticated: false, isLoading: true, error: null });
         try {
@@ -62,11 +68,14 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           if (intent === authIntent) set({ isLoading: false, error: error instanceof Error ? error.message : 'Registration failed' });
           throw error;
+        } finally {
+          if (signingIn === intent) signingIn = 0;
         }
       },
 
       logout: async () => {
         ++authIntent;
+        signingIn = 0;
         // Clear verified identity and all cart observers before sign-out can wait on network.
         clearVerifiedUser();
         set({ user: null, isAuthenticated: false, isLoading: false, error: null });
@@ -93,10 +102,13 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const user = await authService.updateProfile(data);
-          set({
-            user,
+          // Keep the verified Auth-record facts (join date, email confirmation) for the same account.
+          set(state => ({
+            user: state.user?.id === user.id
+              ? { ...user, createdAt: state.user.createdAt, emailVerified: state.user.emailVerified }
+              : user,
             isLoading: false
-          });
+          }));
         } catch (error: any) {
           set({
             error: error.message || 'Update failed',
@@ -133,5 +145,5 @@ export const useAuthStore = create<AuthState>()(
 verifiedSession.subscribe(identity => {
   ++profileRequest;
   useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: identity.isLoading || Boolean(identity.userId) });
-  if (identity.userId) void useAuthStore.getState().fetchUser();
+  if (identity.userId && !signingIn) void useAuthStore.getState().fetchUser();
 });

@@ -305,7 +305,7 @@ export const ProductDetail = () => {
             <div className="grid grid-cols-2 gap-2 py-8 border-t border-[#E8DFD0]">
               {[
                 { icon: Truck, text: 'Delivery', sub: 'Arranged with the shop' },
-                { icon: Shield, text: 'Secure Payment', sub: 'Safe & Encrypted' }
+                { icon: Shield, text: 'Bank Transfer', sub: 'Details sent on WhatsApp' }
               ].map((item, i) => (
                 <div key={i} className="text-center group">
                   <div className="w-10 h-10 rounded-full bg-[#8B5A2B]/5 border border-[#8B5A2B]/10 flex items-center justify-center mx-auto mb-2 group-hover:bg-[#8B5A2B] group-hover:text-white transition-all">
