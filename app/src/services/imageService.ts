@@ -1,7 +1,9 @@
 import { supabase } from '../lib/supabase';
+import { assertStoreWritable } from '../lib/previewWrites';
 
 export const imageService = {
   uploadProductImage: async (file: File) => {
+    assertStoreWritable();
     try {
       const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}-${file.name}`;
       const filePath = `products/${fileName}`;
