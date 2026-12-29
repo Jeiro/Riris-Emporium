@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { Toaster } from 'sonner';
 import { Layout } from './components/layout/Layout';
 import { useAuth } from './hooks';
+import { livePreview } from './lib/mainStore';
 
 const AccountRecovery = React.lazy(() => import('./pages/AccountRecovery').then(m => ({ default: m.AccountRecovery })));
 
@@ -234,6 +235,11 @@ function App() {
           </Routes>
         </Suspense>
       </Router>
+      {livePreview && (
+        <div role="note" className="fixed bottom-4 left-4 z-[60] max-w-xs rounded-xl bg-[#5D3A1A] px-4 py-2 text-xs text-white shadow-lg">
+          Preview link: real store data. Orders are not saved and staff changes are turned off.
+        </div>
+      )}
       <Toaster
         position="top-right"
         toastOptions={{

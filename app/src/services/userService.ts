@@ -1,5 +1,6 @@
 import { profileWritePayload } from '../lib/profilePayload';
 import { supabase } from '../lib/supabase';
+import { assertStoreWritable } from '../lib/previewWrites';
 import type { User, ShippingAddress, PaginationMeta } from '../types';
 
 interface UsersResponse {
@@ -166,6 +167,7 @@ export const userService = {
 
   // Update user (admin)
   updateUser: async (id: string, data: Partial<User>): Promise<User> => {
+    assertStoreWritable();
     const { data: updatedData, error } = await supabase
       .from('users')
       .update({
@@ -191,6 +193,7 @@ export const userService = {
 
   // Delete user (admin)
   deleteUser: async (id: string): Promise<void> => {
+    assertStoreWritable();
     const { error } = await supabase.from('users').delete().eq('id', id);
     if (error) throw error;
   },

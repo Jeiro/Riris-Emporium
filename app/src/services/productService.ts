@@ -1,6 +1,7 @@
 import { catalogQuery } from '../lib/catalogQuery';
 import { productWritePayload } from '../lib/productPayload';
 import { supabase } from '../lib/supabase';
+import { assertStoreWritable } from '../lib/previewWrites';
 import { mapSupabaseProductToFrontend } from '../lib/dataMapping';
 import type { Product, ProductFilters, PaginationMeta } from '../types';
 
@@ -141,6 +142,7 @@ export const productService = {
 
   // Create product (admin)
   createProduct: async (data: Partial<Product>): Promise<Product> => {
+    assertStoreWritable();
     try {
       const now = new Date().toISOString();
       const insertPayload = {
@@ -168,6 +170,7 @@ export const productService = {
 
   // Update product (admin)
   updateProduct: async (id: string, data: Partial<Product>): Promise<Product> => {
+    assertStoreWritable();
     try {
       const { data: updatedProduct, error } = await supabase
         .from('products')
@@ -190,6 +193,7 @@ export const productService = {
 
   // Delete product (admin)
   deleteProduct: async (id: string): Promise<void> => {
+    assertStoreWritable();
     try {
       const { error } = await supabase.from('products').delete().eq('id', id);
       if (error) throw error;
