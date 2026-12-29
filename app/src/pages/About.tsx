@@ -107,8 +107,7 @@ export const About = () => {
                 {[
                   'Handpicked premium products',
                   'Sustainable and ethical sourcing',
-                  'Exceptional customer service',
-                  'Hassle-free returns and exchanges'
+                  'Exceptional customer service'
                 ].map((item, index) => (
                   <div key={index} className="flex items-center gap-3">
                     <CheckCircle2 className="text-[#8B5A2B] flex-shrink-0" size={20} />

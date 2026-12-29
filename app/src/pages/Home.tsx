@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Truck, Shield, RefreshCw, Headphones, ChevronRight } from 'lucide-react';
+import { ArrowRight, Truck, Shield, Headphones, ChevronRight } from 'lucide-react';
 import { ProductGrid } from '../components/product/ProductGrid';
 import { productService } from '../services';
 import type { Product } from '../types';
@@ -33,7 +33,6 @@ export const Home = () => {
   const features = [
     { icon: Truck, title: 'Delivery arrangements', description: 'Confirm with the shop on WhatsApp', color: 'bg-emerald-50 text-emerald-600' },
     { icon: Shield, title: 'WhatsApp Ordering', description: 'Confirm details with our team', color: 'bg-blue-50 text-blue-600' },
-    { icon: RefreshCw, title: 'Easy Returns', description: '30-day return policy', color: 'bg-amber-50 text-amber-600' },
     { icon: Headphones, title: '24/7 Support', description: 'Dedicated support team', color: 'bg-purple-50 text-purple-600' }
   ];
 
@@ -105,7 +104,7 @@ export const Home = () => {
       {/* ── Features strip ── */}
       <section className="py-10 bg-white border-y border-[#E8DFD0]">
         <div className="container-custom">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-8">
             {features.map((feature, i) => (
               <div key={i} className="flex items-center gap-4 p-4 rounded-xl hover:bg-[#F5F1E8] transition-colors group">
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${feature.color} group-hover:scale-110 transition-transform`}>

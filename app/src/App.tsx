@@ -20,7 +20,6 @@ const About = React.lazy(() => import('./pages/About').then(m => ({ default: m.A
 const Contact = React.lazy(() => import('./pages/Contact').then(m => ({ default: m.Contact })));
 const FAQ = React.lazy(() => import('./pages/FAQ').then(m => ({ default: m.FAQ })));
 const Shipping = React.lazy(() => import('./pages/Shipping').then(m => ({ default: m.Shipping })));
-const Returns = React.lazy(() => import('./pages/Returns').then(m => ({ default: m.Returns })));
 const Privacy = React.lazy(() => import('./pages/Privacy').then(m => ({ default: m.Privacy })));
 const Terms = React.lazy(() => import('./pages/Terms').then(m => ({ default: m.Terms })));
 const Cookies = React.lazy(() => import('./pages/Cookies').then(m => ({ default: m.Cookies })));
@@ -98,7 +97,6 @@ function App() {
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/faq" element={<Layout><FAQ /></Layout>} />
             <Route path="/shipping" element={<Layout><Shipping /></Layout>} />
-            <Route path="/returns" element={<Layout><Returns /></Layout>} />
             <Route path="/privacy" element={<Layout><Privacy /></Layout>} />
             <Route path="/terms" element={<Layout><Terms /></Layout>} />
             <Route path="/cookies" element={<Layout><Cookies /></Layout>} />

@@ -20,8 +20,7 @@ export const Footer = () => {
       { name: 'Size Guide', href: '/size-guide' },
       { name: 'Shipping Info', href: '/shipping' },
       { name: 'My Orders', href: '/orders' },
-      { name: 'Common FAQs', href: '/faq' },
-      { name: 'Return Policy', href: '/returns' }
+      { name: 'Common FAQs', href: '/faq' }
     ],
     legal: [
       { name: 'Privacy', href: '/privacy' },

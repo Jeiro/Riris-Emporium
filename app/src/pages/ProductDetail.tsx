@@ -6,7 +6,6 @@ import {
   Share2,
   Truck,
   Shield,
-  RefreshCw,
   ChevronLeft,
   Star,
   Minus,
@@ -230,7 +229,7 @@ export const ProductDetail = () => {
                 )}
                 {activeTab === 'shipping' && (
                   <ul className="space-y-3">
-                    {['Standard delivery available', 'Express delivery available (2-3 business days)', '30-day easy return policy'].map((item, i) => (
+                    {['Standard delivery available', 'Express delivery available (2-3 business days)'].map((item, i) => (
                       <li key={i} className="flex items-start gap-3 text-sm text-[#5D3A1A]/80">
                         <Check size={16} className="text-emerald-500 mt-0.5 flex-shrink-0" />
                         <span>{item}</span>
@@ -303,11 +302,10 @@ export const ProductDetail = () => {
             </div>
 
             {/* Trust Features */}
-            <div className="grid grid-cols-3 gap-2 py-8 border-t border-[#E8DFD0]">
+            <div className="grid grid-cols-2 gap-2 py-8 border-t border-[#E8DFD0]">
               {[
                 { icon: Truck, text: 'Delivery', sub: 'Arranged with the shop' },
-                { icon: Shield, text: 'Secure Payment', sub: 'Safe & Encrypted' },
-                { icon: RefreshCw, text: 'Easy Returns', sub: '30-day window' }
+                { icon: Shield, text: 'Secure Payment', sub: 'Safe & Encrypted' }
               ].map((item, i) => (
                 <div key={i} className="text-center group">
                   <div className="w-10 h-10 rounded-full bg-[#8B5A2B]/5 border border-[#8B5A2B]/10 flex items-center justify-center mx-auto mb-2 group-hover:bg-[#8B5A2B] group-hover:text-white transition-all">
