@@ -5,7 +5,6 @@ import {
   Search,
   Package,
   CreditCard,
-  RotateCcw,
   Truck,
   User,
   Shield,
@@ -67,33 +66,6 @@ export const FAQ = () => {
         {
           question: 'How do I track my order?',
           answer: 'Ask our team for delivery updates in your WhatsApp conversation. Include your order reference if you have one.'
-        }
-      ]
-    },
-    {
-      id: 'returns',
-      title: 'Returns & Refunds',
-      icon: RotateCcw,
-      items: [
-        {
-          question: 'What is your return policy?',
-          answer: 'We offer a 30-day return policy for all unused items in their original packaging with tags attached. Items must be in the same condition as received to be eligible for a full refund.'
-        },
-        {
-          question: 'How do I initiate a return?',
-          answer: 'Contact the store through your WhatsApp conversation or the Contact page to discuss a return. This website has no automated return-request workflow.'
-        },
-        {
-          question: 'When will I receive my refund?',
-          answer: 'Once we receive and inspect your returned item, we will process your refund within 3-5 business days. The refund will be credited to your original payment method. Please note that it may take an additional 5-10 business days for the refund to appear in your account depending on your bank.'
-        },
-        {
-          question: 'Are there items that cannot be returned?',
-          answer: 'Yes, certain items cannot be returned including intimate apparel, swimwear, personalized items, and items marked as final sale. These exclusions are noted on the product pages.'
-        },
-        {
-          question: 'Do I have to pay for return shipping?',
-          answer: 'For defective or incorrect items, we cover the return shipping cost. For other returns, the customer is responsible for return shipping fees. We recommend using a trackable shipping service for your protection.'
         }
       ]
     },
@@ -239,7 +211,7 @@ export const FAQ = () => {
               Frequently Asked Questions
             </h1>
             <p className="text-xl text-[#FAF7F2]/80 leading-relaxed mb-8">
-              Find answers to common questions about orders, shipping, returns, and more.
+              Find answers to common questions about orders, shipping, and more.
             </p>
 
             {/* Search Bar */}

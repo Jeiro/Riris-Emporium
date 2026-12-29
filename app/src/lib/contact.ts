@@ -2,7 +2,7 @@
 export const BUSINESS_EMAIL = 'Ririsemporium@gmail.com';
 export interface ContactFields { name: string; email: string; subject: string; message: string }
 const subjects: Record<string, string> = {
-  general: 'General Inquiry', order: 'Order Status', returns: 'Returns & Refunds',
+  general: 'General Inquiry', order: 'Order Status',
   product: 'Product Information', feedback: 'Feedback', other: 'Other',
 };
 

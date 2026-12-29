@@ -138,7 +138,6 @@ export const Contact = () => {
                     <option value="">Select a subject</option>
                     <option value="general">General Inquiry</option>
                     <option value="order">Order Status</option>
-                    <option value="returns">Returns & Refunds</option>
                     <option value="product">Product Information</option>
                     <option value="feedback">Feedback</option>
                     <option value="other">Other</option>

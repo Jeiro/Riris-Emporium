@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { 
   FileText, 
   ShoppingBag, 
   CreditCard, 
-  RotateCcw, 
+  Truck,
   Scale,
   AlertTriangle,
   ChevronRight
@@ -229,24 +228,16 @@ export const Terms = () => {
               <div className="mb-12">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-10 h-10 bg-[#8B5A2B]/10 rounded-lg flex items-center justify-center">
-                    <RotateCcw className="text-[#8B5A2B]" size={20} />
+                    <Truck className="text-[#8B5A2B]" size={20} />
                   </div>
                   <h2 className="text-2xl font-semibold text-[#5D3A1A]">
-                    Shipping and Returns
+                    Shipping
                   </h2>
                 </div>
                 <div className="pl-13 ml-12">
-                  <p className="text-[#A67B5B] leading-relaxed mb-4">
+                  <p className="text-[#A67B5B] leading-relaxed">
                     Shipping and delivery dates are estimates only and cannot be guaranteed. 
                     We are not liable for any delays in shipments.
-                  </p>
-                  <p className="text-[#A67B5B] leading-relaxed">
-                    Our return policy allows for returns within 30 days of delivery for most 
-                    items. Please refer to our{' '}
-                    <Link to="/returns" className="text-[#8B5A2B] hover:underline">
-                      Returns & Refunds
-                    </Link>{' '}
-                    page for complete details on eligibility and the return process.
                   </p>
                 </div>
               </div>
