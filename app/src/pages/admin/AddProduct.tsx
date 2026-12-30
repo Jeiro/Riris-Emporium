@@ -101,7 +101,7 @@ export const AddProductPage = () => {
       setSuccess(true);
       setTimeout(() => navigate('/admin/products'), 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Operation failed');
+      setError(err instanceof Error ? err.message : 'The product could not be saved. Check the details and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -147,7 +147,7 @@ export const AddProductPage = () => {
         </div>
 
         {error && (
-          <div className="p-4 bg-red-50 border border-red-100 rounded-2xl text-red-700 text-sm flex items-center gap-3 animate-shake">
+          <div role="alert" className="p-4 bg-red-50 border border-red-100 rounded-2xl text-red-700 text-sm flex items-center gap-3 animate-shake">
             <AlertCircle size={18} /> {error}
           </div>
         )}

@@ -195,11 +195,13 @@ export const OrderDetail = () => {
                 {order.items.length === 0 && <p className="p-6 text-[#A67B5B]">Order items were not recorded.</p>}
                 {order.items.map((item) => (
                   <div key={item.id} className="p-6 flex gap-4">
-                    <img
+                    {item.image ? <img
                       src={item.image}
                       alt={item.name}
                       className="w-20 h-20 object-cover rounded-lg"
-                    />
+                    /> : <div aria-hidden="true" className="w-20 h-20 rounded-lg bg-[#F5F1E8] flex items-center justify-center">
+                      <Package className="text-[#D4C4A8]" size={28} />
+                    </div>}
                     <div className="flex-1">
                       {item.productId ? <Link
                         to={`/product/${item.productId}`}

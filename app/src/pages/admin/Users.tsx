@@ -17,25 +17,17 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../../components/layout/AdminLayout';
 import { supabase } from '../../lib/supabase';
+import { mainStore } from '../../lib/mainStore';
+import { mainStaffOrders } from '../../services/staffOrders';
+import { adminUserRows } from '../../lib/adminUsers';
+import type { AdminUserRow, StoredUserRow } from '../../lib/adminUsers';
 import {
   Dialog,
   DialogContent,
 } from '../../components/ui/dialog';
 
 
-interface UserData {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone?: string;
-  role: 'user' | 'admin';
-  emailVerified: boolean;
-  createdAt: string;
-  orderCount?: number;
-  totalSpent?: number;
-  lastActive?: string;
-}
+type UserData = AdminUserRow;
 
 export const AdminUsers = () => {
   const [users, setUsers] = useState<UserData[]>([]);
@@ -48,24 +40,12 @@ export const AdminUsers = () => {
   const fetchUsers = useCallback(async () => {
     try {
       setIsLoading(true);
-      const { data } = await supabase
-        .from('users')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      const mappedUsers: UserData[] = (data || []).map((user: any) => ({
-        id: user.id || user._id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        emailVerified: user.emailVerified,
-        createdAt: user.created_at || user.createdAt,
-        orderCount: user.orderCount || 0,
-        totalSpent: user.totalSpent || 0,
-        lastActive: user.last_active || new Date().toISOString()
-      }));
+      const [{ data }, orders] = await Promise.all([
+        supabase.from('users').select('id,email,name,last_name,phone,role,created_at').order('created_at', { ascending: false }),
+        // Order counts are a nice-to-have: the directory still loads without them.
+        mainStore ? mainStaffOrders.listAdmin().catch(() => []) : Promise.resolve([]),
+      ]);
+      const mappedUsers = adminUserRows((data ?? []) as StoredUserRow[], orders);
       setUsers(mappedUsers);
     } catch (error) {
       if (import.meta.env.DEV) console.error('Error fetching users:', error);
@@ -195,7 +175,6 @@ export const AdminUsers = () => {
                               <div className="w-full h-full bg-[#8B5A2B] rounded-2xl flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-[#8B5A2B]/10 group-hover:scale-105 transition-transform">
                                 {(user.firstName || 'U')[0]}{(user.lastName || '')[0]}
                               </div>
-                              <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${user.emailVerified ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                             </div>
                             <div>
                               <p className="font-bold text-[#5D3A1A] text-sm">{user.firstName} {user.lastName}</p>

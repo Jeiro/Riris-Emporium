@@ -41,3 +41,9 @@ export function mapCustomerOrder(value: unknown): CustomerOrder {
     paymentMethod: text(row.payment_method), trackingNumber: text(row.tracking_number),
   };
 }
+
+// Order lines store the product id, not its photo: show the product's current photo.
+export function fillItemImages(items: CustomerOrderItem[], images: Map<string, string>): CustomerOrderItem[] {
+  return items.map(item => item.image || !item.productId || !images.get(item.productId)
+    ? item : { ...item, image: images.get(item.productId) });
+}

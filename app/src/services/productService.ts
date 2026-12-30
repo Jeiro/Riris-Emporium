@@ -1,5 +1,5 @@
 import { catalogQuery } from '../lib/catalogQuery';
-import { productWritePayload } from '../lib/productPayload';
+import { productWritePayload, storagePathFromPublicUrl } from '../lib/productPayload';
 import { supabase } from '../lib/supabase';
 import { assertStoreWritable } from '../lib/previewWrites';
 import { mapSupabaseProductToFrontend } from '../lib/dataMapping';
@@ -195,8 +195,15 @@ export const productService = {
   deleteProduct: async (id: string): Promise<void> => {
     assertStoreWritable();
     try {
-      const { error } = await supabase.from('products').delete().eq('id', id);
+      const { data: removed, error } = await supabase.from('products').delete().eq('id', id).select('image');
       if (error) throw error;
+      // Remove the photo too, unless another product still shows it. Best effort: the
+      // product is already gone, so a failed cleanup only leaves an unused file.
+      const path = storagePathFromPublicUrl(removed?.[0]?.image as string | undefined);
+      if (path) {
+        const { count } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('image', removed![0].image);
+        if (count === 0) await supabase.storage.from('product-images').remove([path]).catch(() => undefined);
+      }
     } catch (error) {
       console.error('Supabase error deleting product:', error);
       throw error;

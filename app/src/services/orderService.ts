@@ -1,6 +1,6 @@
 import { verifiedRevenue } from './revenueService';
 import { rejectUnverifiedPayment } from '../lib/paymentAvailability';
-import { isOrderId, mapCustomerOrder, OrderDetailError } from '../lib/orderDetails';
+import { fillItemImages, isOrderId, mapCustomerOrder, OrderDetailError } from '../lib/orderDetails';
 import type { CustomerOrder } from '../lib/orderDetails';
 import { supabase } from '../lib/supabase';
 import type { Order, PaginationMeta } from '../types';
@@ -93,7 +93,15 @@ export const orderService = {
       throw new OrderDetailError('auth', 'Your account changed. Please reload your orders.');
     }
     if (!data || data.user_id !== auth.user.id || data.id !== orderId) return null;
-    return mapCustomerOrder(data);
+    const order = mapCustomerOrder(data);
+    const ids = [...new Set(order.items.filter(item => !item.image && item.productId).map(item => item.productId!))];
+    if (ids.length) {
+      // Photos are cosmetic: a failed lookup still shows the order.
+      const { data: products } = await supabase.from('products').select('id,image').in('id', ids);
+      const images = new Map((products ?? []).filter(p => typeof p.image === 'string' && p.image).map(p => [p.id as string, p.image as string]));
+      order.items = fillItemImages(order.items, images);
+    }
+    return order;
   },
 
   // No direct writes to order state; fulfillment needs an audited command.
