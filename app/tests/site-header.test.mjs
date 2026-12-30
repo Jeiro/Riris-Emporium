@@ -22,7 +22,7 @@ test('header has the phone menu button wiring and renders MobileMenu', () => {
   for (const s of [
     'id="mobile-menu-button"', 'aria-label="Open menu"', 'aria-controls="mobile-menu"',
     'aria-expanded', '<MobileMenu', 'NAV_LINKS', 'isActivePath', 'aria-current',
-    'aria-haspopup="menu"', "'Escape'", 'aria-label="Bag"', 'Admin Dashboard', 'isAdmin &&',
+    'aria-controls="account-menu"', 'id="account-menu"', 'relatedTarget', "'Escape'", 'aria-label="Bag"', 'Admin Dashboard', 'isAdmin &&',
   ]) assert.ok(src.includes(s), `missing ${s}`);
 });
 
@@ -43,4 +43,12 @@ test('signed-in state is decided on isAuthenticated and logout closes the menu i
 test('transitions and hover motion are motion-safe', () => {
   assert.doesNotMatch(src, BARE_TRANSITION);
   assert.doesNotMatch(src, BARE_HOVER_MOTION);
+});
+
+test('account dropdown is a plain disclosure, not an ARIA menu', () => {
+  for (const s of ['role="menu"', 'role="menuitem"', 'aria-haspopup']) assert.ok(!src.includes(s), `should not contain ${s}`);
+});
+
+test('MobileMenu is rendered outside the header', () => {
+  assert.ok(src.indexOf('<MobileMenu') > src.indexOf('</header>'));
 });

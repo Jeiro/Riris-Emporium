@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NAV_LINKS, isActivePath, categoryCounts, fetchAllCategories, formatNgPhone, nextFocusIndex } from '../src/lib/siteNav.ts';
+import { NAV_LINKS, isActivePath, categoryCounts, fetchAllCategories, formatNgPhone, nextFocusIndex, dropdownOnRoute } from '../src/lib/siteNav.ts';
 import { loadCategoryCountsOnce, resetCategoryCountsCache } from '../src/hooks/useCategoryCounts.ts';
 
 test('NAV_LINKS are Home, Shop, About, Contact', () => {
@@ -53,4 +53,12 @@ test('loadCategoryCountsOnce shares one load and turns failure into []', async (
   assert.deepEqual(await loadCategoryCountsOnce(async () => { throw new Error('offline'); }), []);
   assert.equal(n, 1);
   assert.deepEqual(await loadCategoryCountsOnce(load), [{ name: 'A', count: 1, href: '/shop?category=A' }]); // failure not cached
+});
+
+test('dropdownOnRoute: a route change closes for good, same path is unchanged', () => {
+  const open = { open: true, path: '/shop' };
+  assert.deepEqual(dropdownOnRoute(open, '/shop'), open);
+  const closed = dropdownOnRoute(open, '/about');
+  assert.deepEqual(closed, { open: false, path: '/about' });
+  assert.deepEqual(dropdownOnRoute(closed, '/shop'), { open: false, path: '/shop' });
 });

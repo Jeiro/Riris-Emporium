@@ -58,3 +58,10 @@ export function nextFocusIndex(current: number, count: number, backwards: boolea
   if (backwards) return current <= 0 ? count - 1 : current - 1;
   return current >= count - 1 ? 0 : current + 1;
 }
+
+export type DropdownState = { open: boolean; path: string };
+
+// A dropdown belongs to the page it was opened on: any route change closes it for good.
+export function dropdownOnRoute(state: DropdownState, pathname: string): DropdownState {
+  return state.path === pathname ? state : { open: false, path: pathname };
+}

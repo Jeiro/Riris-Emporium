@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks';
 import { useCartStore, useUIStore } from '../../store';
-import { NAV_LINKS, isActivePath } from '../../lib/siteNav.ts';
+import { NAV_LINKS, isActivePath, dropdownOnRoute } from '../../lib/siteNav.ts';
+import type { DropdownState } from '../../lib/siteNav.ts';
 import { MobileMenu } from './MobileMenu';
 
 const RING =
@@ -25,13 +26,16 @@ export const Navbar = () => {
   const { itemCount } = useCartStore();
   const { openCart, openMobileMenu, isMobileMenuOpen, openSearch } = useUIStore();
   const [isScrolled, setIsScrolled] = useState(false);
-  // The path the dropdown was opened on; it counts as closed once the route changes.
-  const [openOnPath, setOpenOnPath] = useState<string | null>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [dropdown, setDropdown] = useState<DropdownState>({ open: false, path: pathname });
+  // Adjust state during render: a route change closes the dropdown for good.
+  const synced = dropdownOnRoute(dropdown, pathname);
+  if (synced !== dropdown) setDropdown(synced);
+  const isUserMenuOpen = synced.open;
+  const setOpen = (open: boolean) => setDropdown({ open, path: pathname });
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
-  const isUserMenuOpen = openOnPath === pathname;
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 40);
@@ -44,11 +48,11 @@ export const Navbar = () => {
   useEffect(() => {
     if (!isUserMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (!accountRef.current?.contains(e.target as Node)) setOpenOnPath(null);
+      if (!accountRef.current?.contains(e.target as Node)) setDropdown((d) => ({ ...d, open: false }));
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setOpenOnPath(null);
+        setDropdown((d) => ({ ...d, open: false }));
         accountButtonRef.current?.focus();
       }
     };
@@ -65,13 +69,14 @@ export const Navbar = () => {
       await logout();
       navigate('/');
     } finally {
-      setOpenOnPath(null);
+      setOpen(false);
     }
   };
 
-  const closeDropdown = () => setOpenOnPath(null);
+  const closeDropdown = () => setOpen(false);
 
   return (
+    <>
     <header
       className={`fixed top-0 inset-x-0 z-50 border-b motion-safe:transition-colors motion-safe:duration-300 ${isScrolled
           ? 'bg-[#FAF7F2]/90 backdrop-blur-xl border-[#E8DFD0]'
@@ -141,14 +146,22 @@ export const Navbar = () => {
             </Link>
 
             {isAuthenticated ? (
-              <div ref={accountRef} className="relative hidden lg:block">
+              <div
+                ref={accountRef}
+                className="relative hidden lg:block"
+                onBlur={(e) => {
+                  // Tabbing out closes it; a null relatedTarget (e.g. a click inside) is left to the outside-click handler.
+                  const next = e.relatedTarget as Node | null;
+                  if (next && !e.currentTarget.contains(next)) setOpen(false);
+                }}
+              >
                 <button
                   ref={accountButtonRef}
                   type="button"
-                  onClick={() => setOpenOnPath(isUserMenuOpen ? null : pathname)}
+                  onClick={() => setOpen(!isUserMenuOpen)}
                   className={`flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[#5D3A1A] hover:bg-[#F5F1E8] motion-safe:transition-colors ${RING}`}
                   aria-label="Account"
-                  aria-haspopup="menu"
+                  aria-controls="account-menu"
                   aria-expanded={isUserMenuOpen}
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#8B5A2B] to-[#5D3A1A] text-xs font-semibold text-white">
@@ -163,7 +176,7 @@ export const Navbar = () => {
 
                 {isUserMenuOpen && (
                   <div
-                    role="menu"
+                    id="account-menu"
                     aria-label="Account"
                     className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-[#E8DFD0] bg-[#FAF7F2] py-1.5 shadow-xl"
                   >
@@ -171,20 +184,20 @@ export const Navbar = () => {
                       <p className="text-sm font-semibold text-[#5D3A1A]">{user?.firstName} {user?.lastName}</p>
                       <p className="truncate text-xs text-[#A67B5B]">{user?.email}</p>
                     </div>
-                    <Link to="/profile" role="menuitem" onClick={closeDropdown} className={ITEM}>
+                    <Link to="/profile" onClick={closeDropdown} className={ITEM}>
                       <User size={16} className="text-[#A67B5B]" />
                       My Profile
                     </Link>
-                    <Link to="/orders" role="menuitem" onClick={closeDropdown} className={ITEM}>
+                    <Link to="/orders" onClick={closeDropdown} className={ITEM}>
                       <ShoppingBag size={16} className="text-[#A67B5B]" />
                       My Orders
                     </Link>
-                    <Link to="/wishlist" role="menuitem" onClick={closeDropdown} className={ITEM}>
+                    <Link to="/wishlist" onClick={closeDropdown} className={ITEM}>
                       <Heart size={16} className="text-[#A67B5B]" />
                       My Wishlist
                     </Link>
                     {isAdmin && (
-                      <Link to="/admin" role="menuitem" onClick={closeDropdown} className={`${ITEM} font-medium text-[#8B5A2B]`}>
+                      <Link to="/admin" onClick={closeDropdown} className={`${ITEM} font-medium text-[#8B5A2B]`}>
                         <LayoutDashboard size={16} />
                         Admin Dashboard
                       </Link>
@@ -192,7 +205,7 @@ export const Navbar = () => {
                     <div className="mt-1 border-t border-[#E8DFD0] pt-1">
                       <button
                         type="button"
-                        role="menuitem"
+                       
                         onClick={handleLogout}
                         className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-red-600 hover:bg-red-50 motion-safe:transition-colors focus-visible:outline-none focus-visible:bg-red-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400"
                       >
@@ -224,8 +237,8 @@ export const Navbar = () => {
           </div>
         </div>
       </nav>
-
-      <MobileMenu />
     </header>
+    <MobileMenu />
+    </>
   );
 };
