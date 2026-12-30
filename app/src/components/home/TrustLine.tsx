@@ -12,7 +12,7 @@ export function TrustLine() {
           href={`https://wa.me/${WHATSAPP_NUMBER}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#5D3A1A] px-6 py-3 font-semibold text-[#FAF7F2] transition-transform hover:-translate-y-0.5"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#5D3A1A] px-6 py-3 font-semibold text-[#FAF7F2] motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
         >
           <MessageCircle size={18} /> Chat with us
         </a>
