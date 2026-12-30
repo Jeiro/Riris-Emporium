@@ -52,3 +52,9 @@ test('account dropdown is a plain disclosure, not an ARIA menu', () => {
 test('MobileMenu is rendered outside the header', () => {
   assert.ok(src.indexOf('<MobileMenu') > src.indexOf('</header>'));
 });
+
+test('logo link is at least 44px tall', () => {
+  const m = src.match(/<Link\s+to="\/"\s+aria-label="Riris Emporium home"\s+className=\{`([^`]*)`\}/);
+  assert.ok(m, 'logo link not found');
+  assert.match(m[1], /(?<![\w-])min-h-11(?![\w-])/);
+});

@@ -102,7 +102,7 @@ export const Navbar = () => {
           <Link
             to="/"
             aria-label="Riris Emporium home"
-            className={`order-2 lg:order-1 flex items-center gap-2 rounded-lg ${RING}`}
+            className={`order-2 lg:order-1 flex min-h-11 items-center gap-2 rounded-lg ${RING}`}
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#8B5A2B] to-[#5D3A1A] shadow-sm">
               <span className="text-sm font-bold text-white" style={{ fontFamily: 'Playfair Display, serif' }}>R</span>
@@ -205,7 +205,6 @@ export const Navbar = () => {
                     <div className="mt-1 border-t border-[#E8DFD0] pt-1">
                       <button
                         type="button"
-                       
                         onClick={handleLogout}
                         className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-red-600 hover:bg-red-50 motion-safe:transition-colors focus-visible:outline-none focus-visible:bg-red-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400"
                       >

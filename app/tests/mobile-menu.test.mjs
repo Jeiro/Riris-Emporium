@@ -38,3 +38,13 @@ test('all motion classes are motion-safe prefixed', () => {
 test('category block is guarded by a length check', () => {
   assert.match(src, /\.length\s*>\s*0\s*&&/);
 });
+
+test('menu closes itself when the viewport grows past lg', () => {
+  for (const s of ["matchMedia('(min-width: 1024px)')", "addEventListener('change'", "removeEventListener('change'"]) {
+    assert.ok(src.includes(s), s);
+  }
+});
+
+test('small menu text uses the darker brown (no #A67B5B on text)', () => {
+  assert.doesNotMatch(src, /text-\[#A67B5B\]/);
+});

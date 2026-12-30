@@ -36,6 +36,13 @@ export function MobileMenu() {
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
 
+    const mq = window.matchMedia('(min-width: 1024px)');
+    if (mq.matches) closeMobileMenu();
+    const onViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) closeMobileMenu();
+    };
+    mq.addEventListener('change', onViewportChange);
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeMobileMenu();
@@ -51,6 +58,7 @@ export function MobileMenu() {
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
+      mq.removeEventListener('change', onViewportChange);
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
       document.getElementById('mobile-menu-button')?.focus();
@@ -90,7 +98,7 @@ export function MobileMenu() {
             <span className="text-xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>
               Riris
             </span>
-            <span className="ml-2 text-[9px] uppercase tracking-[0.2em] text-[#A67B5B]">Emporium</span>
+            <span className="ml-2 text-[9px] uppercase tracking-[0.2em] text-[#8B5A2B]">Emporium</span>
           </Link>
           <button
             ref={closeRef}
@@ -107,7 +115,7 @@ export function MobileMenu() {
           <button
             type="button"
             onClick={handleSearch}
-            className={`flex min-h-11 w-full items-center gap-3 rounded-full border border-[#E8DFD0] bg-white px-4 text-sm text-[#A67B5B] ${RING}`}
+            className={`flex min-h-11 w-full items-center gap-3 rounded-full border border-[#E8DFD0] bg-white px-4 text-sm text-[#8B5A2B] ${RING}`}
           >
             <Search size={18} aria-hidden="true" />
             Search pieces…
@@ -139,7 +147,7 @@ export function MobileMenu() {
           {categories.length > 0 && (
             <div>
               <h2
-                className="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#A67B5B]"
+                className="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5A2B]"
                 style={{ fontFamily: 'Playfair Display, serif' }}
               >
                 Shop by category
@@ -149,7 +157,7 @@ export function MobileMenu() {
                   <li key={c.name}>
                     <Link to={c.href} onClick={closeMobileMenu} className={`${ROW} justify-between`}>
                       <span>{c.name}</span>
-                      <span className="text-xs text-[#A67B5B]">{c.count}</span>
+                      <span className="text-xs text-[#8B5A2B]">{c.count}</span>
                     </Link>
                   </li>
                 ))}
