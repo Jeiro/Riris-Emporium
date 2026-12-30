@@ -5,6 +5,7 @@ export interface CustomerOrder {
   subtotal?: number; shipping?: number; tax?: number; discount?: number; total?: number;
   shippingAddress: { name?: string; street?: string; city?: string; state?: string; phone?: string; country?: string; zipCode?: string };
   paymentMethod?: string; trackingNumber?: string; quoteStatus?: string; paymentStatus?: string; fulfillmentStatus?: string;
+  revision?: number; cancelReason?: string;
 }
 export class OrderDetailError extends Error {
   code: 'invalid' | 'auth' | 'permission' | 'load';
@@ -39,6 +40,7 @@ export function mapCustomerOrder(value: unknown): CustomerOrder {
     },
     quoteStatus: text(row.quote_status), paymentStatus: text(row.payment_status), fulfillmentStatus: text(row.fulfillment_status),
     paymentMethod: text(row.payment_method), trackingNumber: text(row.tracking_number),
+    revision: Number.isSafeInteger(row.revision) ? row.revision as number : undefined, cancelReason: text(row.cancel_reason),
   };
 }
 

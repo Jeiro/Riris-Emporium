@@ -12,6 +12,7 @@ export interface AdminOrder {
   deliveryMinor: number | null; totalMinor: number | null; revision: number; quoteRevision: number;
   quoteStatus: 'awaiting_delivery_quote' | 'confirmed'; paymentStatus: string; fulfillmentStatus: string;
   quotedBy: string | null; quotedAt: string | null; verifiedAt: string | null; createdAt: string;
+  cancelReason?: string | null; cancelledAt?: string | null;
 }
 export interface IntegratedOrderApplication extends Application {
   listAdminOrders(token: string): Promise<AdminOrder[]>;
