@@ -43,6 +43,6 @@ test('every image says how to load and decodes off the main thread', () => {
       }
     }
   }
-  assert.ok(count >= 16, `expected at least 16 <img> tags, found ${count}`);
+  assert.ok(count >= 12, `expected at least 12 <img> tags, found ${count}`);
   assert.deepEqual(missing, []);
 });

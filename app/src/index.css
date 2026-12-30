@@ -230,3 +230,38 @@
   .custom-scrollbar::-webkit-scrollbar-thumb { background: #D4C4A8; border-radius: 99px; }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #A67B5B; }
 }
+
+/* ── Home page "Shimmer showcase" motion ──
+   Plain CSS (outside @layer) so classes added from JavaScript are never purged.
+   Only transform, opacity and background-position move: cheap on phones. */
+@keyframes rrRise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes rrShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes rrFloatA { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(-5deg) translateY(-14px); } }
+@keyframes rrFloatB { from { transform: rotate(5deg) translateY(0); } to { transform: rotate(7deg) translateY(-14px); } }
+@keyframes rrFloatC { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+@keyframes rrMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.rise { animation: rrRise 0.9s ease-out both; }
+.shimmer-text {
+  background: linear-gradient(100deg, #8B5A2B 30%, #E2B97F 45%, #FFF1D6 50%, #E2B97F 55%, #5D3A1A 70%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rrShimmer 6s linear infinite;
+}
+.float-a { transform: rotate(-7deg); animation: rrFloatA 6s ease-in-out infinite alternate; }
+.float-b { transform: rotate(5deg); animation: rrFloatB 7s ease-in-out infinite alternate; }
+.float-c { animation: rrFloatC 8s ease-in-out infinite alternate; }
+.marquee-track { display: flex; width: max-content; animation: rrMarquee 28s linear infinite; }
+.marquee-band:hover .marquee-track { animation-play-state: paused; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.7s ease-out, transform 0.7s ease-out; }
+.reveal.is-visible { opacity: 1; transform: none; }
+.lift { transition: transform 0.35s ease, box-shadow 0.35s ease; }
+.lift:hover { transform: translateY(-6px); box-shadow: 0 24px 48px rgba(93, 58, 26, 0.18); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .shimmer-text, .float-a, .float-b, .float-c, .marquee-track { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
+}
