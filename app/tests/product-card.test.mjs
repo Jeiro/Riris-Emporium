@@ -29,8 +29,8 @@ test('ProductCard source rules', () => {
   assert.ok(src.includes('onError'));
   assert.ok(src.includes('[@media(hover:hover)]'));
   assert.ok(src.includes('lift'));
-  assert.ok(src.includes('motion-reduce:transform-none'));
-  assert.ok(src.includes('motion-reduce:transition-none'));
+  assert.ok(src.includes('motion-safe:group-hover:scale-105'));
+  assert.ok(!/(?<!motion-safe:)group-hover:scale-105/.test(src));
 });
 
 test('ProductGrid uses two columns on phones', () => {
