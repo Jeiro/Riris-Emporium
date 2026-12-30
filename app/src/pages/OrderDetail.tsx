@@ -9,12 +9,18 @@ import {
   MapPin,
   CreditCard,
   Download,
-  Printer
+  Printer,
+  XCircle
 } from 'lucide-react';
 import { orderService } from '../services/orderService';
 import { useVerifiedUser } from '../hooks/useVerifiedUser';
 import type { CustomerOrder } from '../lib/orderDetails';
 import { isOrderId } from '../lib/orderDetails';
+import { canCancel } from '../lib/orderCancellation';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
+} from '../components/ui/alert-dialog';
 
 const money = (value: number | undefined) => value === undefined ? 'Not recorded' : `₦${value.toLocaleString()}`;
 
@@ -79,6 +85,22 @@ export const OrderDetail = () => {
   const error = identity.error || (invalid ? 'This order link is invalid.' : !identity.isLoading && !identity.userId ? 'Please sign in again to view this order.' : current?.error);
   const isLoading = identity.isLoading || (!error && !current);
   const handlePrint = () => window.print();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelNote, setCancelNote] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  const confirmCancel = async () => {
+    if (!order || order.revision === undefined || cancelling) return;
+    setCancelling(true); setCancelError('');
+    try {
+      await orderService.cancelOrder(order.id, order.revision, cancelNote);
+      setCancelOpen(false); setCancelNote('');
+      setAttempt(value => value + 1);
+    } catch (err) {
+      setCancelOpen(false);
+      setCancelError(err instanceof Error ? err.message : 'The order could not be updated. Refresh and try again.');
+    } finally { setCancelling(false); }
+  };
 
   if (isLoading) {
     return (
@@ -145,7 +167,16 @@ export const OrderDetail = () => {
               })}` : 'Order date not recorded'}
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
+            {canCancel(order) && order.revision !== undefined && (
+              <button
+                onClick={() => { setCancelError(''); setCancelOpen(true); }}
+                className="flex items-center gap-2 px-4 py-2 border border-red-300 rounded-lg text-red-700 hover:bg-red-50 transition-colors"
+              >
+                <XCircle size={18} />
+                Cancel order
+              </button>
+            )}
             <button
               onClick={handlePrint}
               className="flex items-center gap-2 px-4 py-2 border border-[#D4C4A8] rounded-lg text-[#5D3A1A] hover:bg-[#F5F1E8] transition-colors"
@@ -162,6 +193,39 @@ export const OrderDetail = () => {
             </button>
           </div>
         </div>
+
+        {cancelError && <p role="alert" className="mb-6 p-4 rounded-lg bg-red-50 text-red-700">{cancelError}</p>}
+        {order.status === 'cancelled' && order.cancelReason && <p className="mb-6 text-[#A67B5B]">Reason given: {order.cancelReason}</p>}
+        <AlertDialog open={cancelOpen} onOpenChange={open => { if (!cancelling) setCancelOpen(open); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Order {order.orderNumber} will be cancelled. This cannot be undone. You can tell us why (optional).
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <label className="block text-sm text-[#5D3A1A]">
+              Reason (optional)
+              <textarea
+                className="mt-1 w-full p-3 border border-[#D4C4A8] rounded-lg bg-[#FAF7F2]"
+                value={cancelNote}
+                onChange={event => setCancelNote(event.target.value)}
+                maxLength={300}
+                disabled={cancelling}
+              />
+            </label>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={cancelling}>Keep order</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-red-700 hover:bg-red-800"
+                disabled={cancelling}
+                onClick={event => { event.preventDefault(); void confirmCancel(); }}
+              >
+                {cancelling ? 'Cancelling…' : 'Cancel order'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Status Banner */}
         <div className={`${status.bgColor} rounded-xl p-6 mb-8`}>
