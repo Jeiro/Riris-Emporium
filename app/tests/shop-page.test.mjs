@@ -9,16 +9,31 @@ const tiles = [
   { name: 'Jean chain', href: '', image: null, count: 1 },
 ];
 
+const complete = { total: 5, complete: true };
+
 test('shopChips: All first with the total, then one chip per tile, only the active one lit', () => {
-  const chips = shopChips(tiles, 'Pearl necklace');
+  const chips = shopChips(tiles, 'Pearl necklace', complete);
   assert.deepEqual(chips.map((c) => c.label), ['All', 'Pearl necklace', 'Engraved jewelry', 'Jean chain']);
-  assert.equal(chips[0].count, 5);
+  assert.deepEqual(chips.map((c) => c.count), [5, 3, 1, 1]);
   assert.equal(chips[0].category, undefined);
   assert.deepEqual(chips.map((c) => c.active), [false, true, false, false]);
 });
 
-test('shopChips: no categories and none chosen gives only an active All', () => {
-  assert.deepEqual(shopChips([], undefined), [{ label: 'All', category: undefined, count: 0, active: true }]);
+test('shopChips: incomplete catalogue keeps the real total but hides category counts', () => {
+  const chips = shopChips(tiles, undefined, { total: 150, complete: false });
+  assert.deepEqual(chips.map((c) => c.count), [150, null, null, null]);
+});
+
+test('shopChips: no catalogue yet means no counts at all', () => {
+  assert.deepEqual(shopChips(tiles, undefined, null).map((c) => c.count), [null, null, null, null]);
+  assert.deepEqual(shopChips([], undefined, null), [{ label: 'All', category: undefined, count: null, active: true }]);
+});
+
+test('shopChips: an active category missing from the tiles still gets a lit chip', () => {
+  const chips = shopChips(tiles, 'Bracelets', complete);
+  const last = chips[chips.length - 1];
+  assert.deepEqual(last, { label: 'Bracelets', category: 'Bracelets', count: null, active: true });
+  assert.equal(chips[0].active, false);
 });
 
 test('withCategory: swaps the category, goes to page 1, keeps the rest', () => {

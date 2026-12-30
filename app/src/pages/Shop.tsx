@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { ProductGrid } from '../components/product/ProductGrid';
 import { productService } from '../services';
 import { categoryTiles, type CategoryTile } from '../lib/homeShowcase';
-import { shopChips, withCategory } from '../lib/shopView';
+import { shopChips, withCategory, type Catalogue } from '../lib/shopView';
 import type { Product, ProductFilters } from '../types';
 
 const sortOptions = [
@@ -20,6 +20,7 @@ export const Shop = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [tiles, setTiles] = useState<CategoryTile[]>([]);
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
@@ -49,10 +50,12 @@ export const Shop = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const all = await productService.getProducts({ limit: 48 });
+        const all = await productService.getProducts({ limit: 100 });
         setTiles(categoryTiles(all.data));
+        setCatalogue({ total: all.meta.total, complete: all.data.length >= all.meta.total });
       } catch (error) {
         setTiles([]);
+        setCatalogue(null);
         if (import.meta.env.DEV) console.error('Error fetching categories:', error);
       }
     };
@@ -105,7 +108,7 @@ export const Shop = () => {
     `px-4 py-2 rounded-full text-sm font-medium border transition-colors ${ring} ${
       on ? 'bg-[#5D3A1A] text-[#FAF7F2] border-[#5D3A1A]' : 'bg-white text-[#5D3A1A] border-[#D4C4A8] hover:bg-[#F5F1E8]'
     }`;
-  const chips = shopChips(tiles, filters.category);
+  const chips = shopChips(tiles, filters.category, catalogue);
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
@@ -135,7 +138,7 @@ export const Shop = () => {
                   : 'bg-white text-[#5D3A1A] border-[#D4C4A8] hover:bg-[#F5F1E8]'
               }`}
             >
-              {chip.label} <span className="font-normal opacity-70">{chip.count}</span>
+              {chip.label}{chip.count !== null && <span className="font-normal opacity-70"> {chip.count}</span>}
             </button>
           ))}
         </div>
