@@ -18,6 +18,7 @@ import { mainStore } from '../lib/mainStore';
 import { placeChatOrder } from '../services/chatOrderService';
 import { checkoutAttempt, completeCheckoutAttempt } from '../lib/checkoutAttempt';
 import { verifiedSession } from '../lib/verifiedSession';
+import { cartService } from '../services/cartService';
 
 export const Checkout = () => {
   const { user } = useAuth();
@@ -87,6 +88,11 @@ const CheckoutForm = () => {
           createPendingOrder: mainStore ? payload => placeChatOrder(payload, owner) : savedOrderService.create,
           isCurrent: () => verifiedSession.getState().userId === owner,
           open: (url, target, features) => mainStore ? window.location.assign(url) : window.open(url, target, features),
+          // Empty the saved cart, not this page's copy: an empty cart here would redirect
+          // to /cart and cut off the WhatsApp handoff. The cart reloads on return.
+          afterSaved: mainStore ? async () => {
+            await cartService.clearCart({ userId: owner, isCurrent: () => verifiedSession.getState().userId === owner });
+          } : undefined,
         });
         if (verifiedSession.getState().userId === owner) {
           setDraft({ ...saved, orderId: saved.receipt.id, attemptKey: idempotencyKey, cart, userId: owner });

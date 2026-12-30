@@ -71,6 +71,8 @@ interface HandoffDependencies {
   createPendingOrder: (request: unknown) => Promise<unknown>;
   isCurrent: () => boolean;
   open: (url: string, target: string, features: string) => unknown;
+  // Runs once the order is saved, before WhatsApp opens. Failures are ignored: the order stands.
+  afterSaved?: () => Promise<void>;
 }
 // Caller retains one idempotency key for retries, scopes it to the verified account,
 // disables duplicate submits, and renders the returned fallback without claiming sent.
@@ -79,6 +81,7 @@ export async function submitSavedOrder(request: unknown, dependencies: HandoffDe
   const response = await dependencies.createPendingOrder(request);
   if (!dependencies.isCurrent()) throw new Error('Your account changed. Review orders after signing in again.');
   const draft = savedOrderDraft(response);
+  if (dependencies.afterSaved) { try { await dependencies.afterSaved(); } catch { /* cart can be emptied by hand */ } }
   let opened = false;
   try { if (draft.url) opened = Boolean(dependencies.open(draft.url, '_blank', 'noopener,noreferrer')); }
   catch { /* Saved order remains valid; caller always offers the fallback link. */ }
