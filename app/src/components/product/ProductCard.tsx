@@ -71,7 +71,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
     >
       {/* Image Container */}
       <Link to={`/product/${productId}`} className="block relative aspect-[3/4] overflow-hidden bg-[#F5F1E8]">
-        <img
+        <img loading="lazy" decoding="async"
           src={productImage}
           alt={product.name}
           className={`w-full h-full object-cover transition-transform duration-500 ease-out ${isHovered ? 'scale-108' : 'scale-100'

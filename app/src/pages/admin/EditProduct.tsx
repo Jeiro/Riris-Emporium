@@ -233,7 +233,7 @@ export const EditProductPage = () => {
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                                 {formData.images.map((url, index) => (
                                     <div key={index} className="relative aspect-square group rounded-2xl overflow-hidden border border-[#E8DFD0]">
-                                        <img src={url} alt="Product" className="w-full h-full object-cover" />
+                                        <img loading="lazy" decoding="async" src={url} alt="Product" className="w-full h-full object-cover" />
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                             <button
                                                 onClick={() => removeImage(index)}

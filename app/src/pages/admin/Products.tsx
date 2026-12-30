@@ -204,7 +204,7 @@ export const AdminProducts = () => {
                           <div className="flex items-center gap-4">
                             <div className="w-14 h-14 bg-[#F5F1E8] rounded-xl overflow-hidden shadow-sm border border-[#E8DFD0] group-hover:scale-105 transition-transform">
                               {product.images[0] ? (
-                                <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center"><ImageIcon size={20} className="text-[#D4C4A8]" /></div>
                               )}

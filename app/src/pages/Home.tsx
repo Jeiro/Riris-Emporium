@@ -136,7 +136,7 @@ export const Home = () => {
                 to={cat.href}
                 className="group relative aspect-square rounded-2xl overflow-hidden block"
               >
-                <img
+                <img loading="lazy" decoding="async"
                   src={cat.image}
                   alt={cat.name}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
@@ -207,12 +207,12 @@ export const Home = () => {
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <img
+              <img loading="lazy" decoding="async"
                 src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=400&q=80"
                 alt="Fashion"
                 className="rounded-2xl w-full h-56 object-cover shadow-xl"
               />
-              <img
+              <img loading="lazy" decoding="async"
                 src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&q=80"
                 alt="Style"
                 className="rounded-2xl w-full h-56 object-cover shadow-xl mt-8"

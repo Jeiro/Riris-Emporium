@@ -111,7 +111,7 @@ export const CartDrawer = () => {
                     className="flex gap-4 p-3 bg-white rounded-lg border border-[#E8DFD0]"
                   >
                     {/* Product Image */}
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.image || '/placeholder-product.jpg'}
                       alt={item.name || 'Product'}
                       className="w-20 h-20 object-cover rounded-lg bg-[#F5F1E8]"
