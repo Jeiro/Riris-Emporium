@@ -34,3 +34,19 @@ const MESSAGES: Record<string, string> = {
 export function cancelErrorMessage(code: string): string {
   return MESSAGES[code] ?? 'The order could not be updated. Refresh and try again.';
 }
+
+// One idempotency key per user action: a retry of the same action (after a timeout or a
+// dropped reply) reuses its key, so the database replays the first result instead of
+// refusing a second cancel. The action is identified by its signature (order, revision,
+// reason); `done` forgets it after success.
+export function attemptKeys() {
+  const keys = new Map<string, string>();
+  return {
+    for(signature: string): string {
+      let key = keys.get(signature);
+      if (!key) { key = crypto.randomUUID(); keys.set(signature, key); }
+      return key;
+    },
+    done(signature: string) { keys.delete(signature); },
+  };
+}

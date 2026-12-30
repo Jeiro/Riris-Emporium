@@ -8,7 +8,10 @@ import { savedOrderService } from '../../services/savedOrderService';
 import { verifiedSession } from '../../lib/verifiedSession';
 import { checkoutAttempt, completeCheckoutAttempt } from '../../lib/checkoutAttempt';
 import { ngnToMinor } from '../../lib/adminAmounts';
-import { CANCEL_REASONS, canCancel, canHide, staffCancelReason } from '../../lib/orderCancellation';
+import { CANCEL_REASONS, attemptKeys, canCancel, canHide, staffCancelReason } from '../../lib/orderCancellation';
+
+// Module-level: a retry after a timeout reuses its key even if the panel re-renders.
+const staffAttempts = attemptKeys();
 
 const staffService = mainStore ? mainStaffOrders : savedOrderService;
 const money = (minor: number | null) => minor === null ? 'Awaiting delivery quote' : `₦${(minor / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
@@ -116,7 +119,8 @@ function OrderReview({ order, owner, refresh, onRemoved }: { order: AdminOrder; 
     try { why = staffCancelReason(cancelChoice, cancelNote); } catch (err) { setMessage(err instanceof Error ? err.message : 'Choose a reason for cancelling.'); return; }
     if (!window.confirm(`Cancel order ${order.reference}? This cannot be undone.`)) return;
     lock.current = true; setBusy(true); setMessage('');
-    try { await mainStaffOrders.cancel(order.id, order.revision, why); if (current()) await refresh(); }
+    const signature = `cancel:${order.id}:${order.revision}:${why}`;
+    try { await mainStaffOrders.cancel(order.id, order.revision, why, staffAttempts.for(signature)); staffAttempts.done(signature); if (current()) await refresh(); }
     catch (err) { if (current()) setMessage(err instanceof Error ? err.message : 'The order could not be updated. Refresh and try again.'); }
     finally { lock.current = false; if (current()) setBusy(false); }
   }
@@ -124,7 +128,8 @@ function OrderReview({ order, owner, refresh, onRemoved }: { order: AdminOrder; 
     if (lock.current || !current()) return;
     if (!window.confirm(`Remove ${order.reference} from the order list? The record and its history are kept.`)) return;
     lock.current = true; setBusy(true); setMessage('');
-    try { await mainStaffOrders.hide(order.id, order.revision); if (current()) { onRemoved(); await refresh(); } }
+    const signature = `hide:${order.id}:${order.revision}`;
+    try { await mainStaffOrders.hide(order.id, order.revision, staffAttempts.for(signature)); staffAttempts.done(signature); if (current()) { onRemoved(); await refresh(); } }
     catch (err) { if (current()) setMessage(err instanceof Error ? err.message : 'The order could not be updated. Refresh and try again.'); }
     finally { lock.current = false; if (current()) setBusy(false); }
   }

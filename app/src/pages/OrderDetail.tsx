@@ -16,7 +16,10 @@ import { orderService } from '../services/orderService';
 import { useVerifiedUser } from '../hooks/useVerifiedUser';
 import type { CustomerOrder } from '../lib/orderDetails';
 import { isOrderId } from '../lib/orderDetails';
-import { canCancel } from '../lib/orderCancellation';
+import { attemptKeys, canCancel } from '../lib/orderCancellation';
+import { livePreview } from '../lib/mainStore';
+
+const customerAttempts = attemptKeys();
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
@@ -93,7 +96,10 @@ export const OrderDetail = () => {
     if (!order || order.revision === undefined || cancelling) return;
     setCancelling(true); setCancelError('');
     try {
-      await orderService.cancelOrder(order.id, order.revision, cancelNote);
+      const note = cancelNote.replace(/\s+/g, ' ').trim();
+      const signature = `cancel:${order.id}:${order.revision}:${note}`;
+      await orderService.cancelOrder(order.id, order.revision, note, customerAttempts.for(signature));
+      customerAttempts.done(signature);
       setCancelOpen(false); setCancelNote('');
       setAttempt(value => value + 1);
     } catch (err) {
@@ -168,7 +174,7 @@ export const OrderDetail = () => {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            {canCancel(order) && order.revision !== undefined && (
+            {!livePreview && canCancel(order) && order.revision !== undefined && (
               <button
                 onClick={() => { setCancelError(''); setCancelOpen(true); }}
                 className="flex items-center gap-2 px-4 py-2 border border-red-300 rounded-lg text-red-700 hover:bg-red-50 transition-colors"
@@ -195,7 +201,7 @@ export const OrderDetail = () => {
         </div>
 
         {cancelError && <p role="alert" className="mb-6 p-4 rounded-lg bg-red-50 text-red-700">{cancelError}</p>}
-        {order.status === 'cancelled' && order.cancelReason && <p className="mb-6 text-[#A67B5B]">Reason given: {order.cancelReason}</p>}
+        {order.status === 'cancelled' && order.cancelReason && order.cancelledBy === order.userId && <p className="mb-6 text-[#A67B5B]">Your reason: {order.cancelReason}</p>}
         <AlertDialog open={cancelOpen} onOpenChange={open => { if (!cancelling) setCancelOpen(open); }}>
           <AlertDialogContent>
             <AlertDialogHeader>

@@ -4,6 +4,7 @@ import { fillItemImages, isOrderId, mapCustomerOrder, OrderDetailError } from '.
 import type { CustomerOrder } from '../lib/orderDetails';
 import { supabase } from '../lib/supabase';
 import { cancelErrorMessage } from '../lib/orderCancellation';
+import { assertStoreWritable } from '../lib/previewWrites';
 import type { Order, PaginationMeta } from '../types';
 
 interface OrdersResponse {
@@ -108,9 +109,11 @@ export const orderService = {
   },
 
   // Customer cancels their own unpaid order through the audited database command.
-  cancelOrder: async (id: string, expectedRevision: number, reason?: string): Promise<void> => {
-    const note = reason?.trim();
-    const request: Record<string, unknown> = { orderId: id, expectedRevision, idempotencyKey: crypto.randomUUID() };
+  // idempotencyKey: held by the caller per action (attemptKeys) so a retry replays.
+  cancelOrder: async (id: string, expectedRevision: number, reason: string | undefined, idempotencyKey: string): Promise<void> => {
+    assertStoreWritable();
+    const note = reason?.replace(/\s+/g, ' ').trim();
+    const request: Record<string, unknown> = { orderId: id, expectedRevision, idempotencyKey };
     if (note) request.reason = note.slice(0, 300);
     const { error } = await supabase.rpc('riris_cancel_order', { request });
     if (error) throw new Error(cancelErrorMessage(error.message));

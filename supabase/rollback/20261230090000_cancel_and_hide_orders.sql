@@ -1,6 +1,8 @@
 -- Undo 20261230090000_cancel_and_hide_orders. Refuses to run once any order has been
 -- cancelled or hidden through the new functions: those history rows cannot be removed
 -- (order_audit is append-only), so the action list and columns must stay.
+-- Revert the app first: the deployed site filters orders on hidden_at, so dropping the
+-- column while that code is live breaks My Orders and the dashboard.
 begin;
 do $$ begin
   if exists (select 1 from riris_private.order_audit where action in ('order.cancelled','order.hidden')) then

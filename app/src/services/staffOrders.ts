@@ -50,9 +50,9 @@ export const mainStaffOrders = {
   revenue: () => staffRpc<{verifiedRevenueMinor:number; paymentCount:number}>('riris_staff_revenue'),
   quote: (request: unknown) => staffRpc('riris_confirm_delivery_quote',{ request }),
   verifyPayment: (request: unknown) => staffRpc('riris_verify_bank_payment',{ request }),
-  cancel: (orderId: string, expectedRevision: number, reason: string) =>
-    orderCommand('riris_cancel_order', { orderId, expectedRevision, idempotencyKey: crypto.randomUUID(), reason }),
-  hide: (orderId: string, expectedRevision: number) =>
-    orderCommand('riris_hide_order', { orderId, expectedRevision, idempotencyKey: crypto.randomUUID() }),
+  cancel: (orderId: string, expectedRevision: number, reason: string, idempotencyKey: string) =>
+    orderCommand('riris_cancel_order', { orderId, expectedRevision, idempotencyKey, reason }),
+  hide: (orderId: string, expectedRevision: number, idempotencyKey: string) =>
+    orderCommand('riris_hide_order', { orderId, expectedRevision, idempotencyKey }),
   history: (id: string) => staffRpc<Record<string, unknown>[]>('riris_admin_order_history',{ requested_order_id:id }),
 };

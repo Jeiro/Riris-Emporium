@@ -34,3 +34,31 @@ test('cancel errors read as plain advice', () => {
   assert.equal(cancelErrorMessage('NOT_FOUND'), 'Order not found.');
   assert.equal(cancelErrorMessage('SOMETHING_ELSE'), 'The order could not be updated. Refresh and try again.');
 });
+
+import { readFileSync } from 'node:fs';
+import { attemptKeys } from '../src/lib/orderCancellation.ts';
+const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
+
+test('every order list the customer or dashboard shows leaves out hidden orders', () => {
+  for (const path of ['pages/UserOrders.tsx', 'pages/admin/Dashboard.tsx']) {
+    const reads = source(path).match(/\.from\('orders'\)/g)?.length ?? 0;
+    const filtered = source(path).match(/\.is\('hidden_at', null\)/g)?.length ?? 0;
+    assert.ok(reads > 0, path);
+    assert.equal(filtered, reads, `${path}: ${reads} order queries, ${filtered} hide hidden orders`);
+  }
+});
+
+test('a retried cancel or remove reuses its key; a new action gets a new one', () => {
+  const keys = attemptKeys();
+  const first = keys.for('cancel:o1:2:Test order');
+  assert.match(first, /^[0-9a-f-]{36}$/);
+  assert.equal(keys.for('cancel:o1:2:Test order'), first, 'retry of the same click');
+  assert.notEqual(keys.for('cancel:o1:2:Other: dup'), first, 'different reason is a different action');
+  keys.done('cancel:o1:2:Test order');
+  assert.notEqual(keys.for('cancel:o1:2:Test order'), first, 'after success a later action is new');
+});
+
+test('customer cancel is refused on preview links like other store writes', () => {
+  const body = source('services/orderService.ts').split('cancelOrder:')[1].split('\n  },')[0];
+  assert.match(body, /assertStoreWritable\(\)/);
+});

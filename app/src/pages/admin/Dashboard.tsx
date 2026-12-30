@@ -106,6 +106,7 @@ const DashboardContent = () => {
       const { data: recentData } = await supabase
         .from('orders')
         .select('id, order_number, total, status, created_at, user_id')
+        .is('hidden_at', null)
         .order('created_at', { ascending: false })
         .limit(8);
 
