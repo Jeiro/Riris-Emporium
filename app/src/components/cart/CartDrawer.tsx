@@ -1,9 +1,16 @@
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { X, Minus, Plus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { X, ShoppingBag } from 'lucide-react';
 import { useCart } from '../../hooks';
 import { atStockLimit, cartUnitCount } from '../../lib/cartCalculations';
+import { formatNaira } from '../../lib/bagView.ts';
 import { useUIStore } from '../../store';
+import { BagLine } from './BagLine';
+
+const RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F2]';
+const PRIMARY = `flex min-h-11 w-full items-center justify-center rounded-full bg-[#5D3A1A] px-5 text-sm font-medium text-white motion-safe:transition-colors hover:bg-[#3B1F0A] disabled:cursor-not-allowed disabled:opacity-50 ${RING}`;
+const SECONDARY = `flex min-h-11 w-full items-center justify-center rounded-full border border-[#8B5A2B] px-5 text-sm font-medium text-[#5D3A1A] motion-safe:transition-colors hover:bg-[#F5F1E8] ${RING}`;
 
 export const CartDrawer = () => {
   const { isCartOpen, closeCart } = useUIStore();
@@ -17,21 +24,36 @@ export const CartDrawer = () => {
     discount, error, retry, notices, canCheckout, status,
   } = useCart();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const lastPath = useRef(pathname);
 
-  // Close on escape key
+  // Close when the route changes (e.g. tapping a line's name).
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
+    if (lastPath.current !== pathname) {
+      lastPath.current = pathname;
+      if (isCartOpen) closeCart();
+    }
+  }, [pathname, isCartOpen, closeCart]);
+
+  // While open: lock page scroll, focus the close button, close on Escape,
+  // and give focus and scroll back on the way out.
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeCart();
     };
-
-    if (isCartOpen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-    }
+    document.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      opener?.focus?.();
     };
   }, [isCartOpen, closeCart]);
 
@@ -40,186 +62,120 @@ export const CartDrawer = () => {
     navigate('/checkout');
   };
 
-  const handleContinueShopping = () => {
+  const handleSignIn = () => {
     closeCart();
-    navigate('/shop');
+    navigate('/login', { state: { from: { pathname: '/cart' } } });
   };
 
   if (!isCartOpen) return null;
 
+  const units = cartUnitCount(items);
+  const noticeList = notices.map((notice, index) => (
+    <p key={index} role="status" className="mb-3 text-sm text-[#8B5A2B]">{notice}</p>
+  ));
+
   return (
     <div className="fixed inset-0 z-[100]">
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-[#3B1F0A]/40 motion-safe:animate-[rrFade_.2s_ease-out]"
         onClick={closeCart}
+        aria-hidden="true"
       />
 
-      {/* Drawer */}
-      <div className="absolute right-0 top-0 h-full w-full max-w-md bg-[#FAF7F2] shadow-2xl animate-slide-in-right flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-[#E8DFD0]">
-          <div className="flex items-center gap-3">
-            <ShoppingBag className="text-[#8B5A2B]" size={24} />
-            <h2 className="text-xl font-semibold text-[#5D3A1A]">
-              Your Cart ({cartUnitCount(items)})
-            </h2>
-          </div>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Your bag"
+        className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-[#FAF7F2] shadow-xl motion-safe:animate-[rrSlideInRight_.3s_ease-out]"
+      >
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E8DFD0] px-4">
+          <h2 className="font-['Playfair_Display'] text-xl font-semibold text-[#5D3A1A]">
+            Your bag ({units})
+          </h2>
           <button
-            aria-label="Close cart"
+            ref={closeRef}
+            type="button"
+            aria-label="Close bag"
             onClick={closeCart}
-            className="p-2 text-[#5D3A1A] hover:bg-[#F5F1E8] rounded-lg transition-colors"
+            className={`flex h-11 w-11 items-center justify-center rounded-full text-[#5D3A1A] hover:bg-[#F5F1E8] ${RING}`}
           >
-            <X size={24} />
+            <X size={22} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Content */}
-        {isLoading ? <div role="status" className="flex-1 p-8 text-center text-[#A67B5B]">Loading cart…</div>
-          : error ? <div role="alert" className="flex-1 p-8 text-center text-[#5D3A1A]">
-            <p>{error}</p><button className="btn-primary mt-4" onClick={() => void retry()}>Retry</button>
+        {isLoading ? (
+          <div role="status" className="flex-1 p-8 text-center text-[#8B5A2B]">Loading cart…</div>
+        ) : error ? (
+          <div role="alert" className="flex-1 p-8 text-center text-[#5D3A1A]">
+            <p>{error}</p>
+            <button type="button" className={`${PRIMARY} mt-4`} onClick={() => void retry()}>Retry</button>
           </div>
-          : status === 'guest' ? <div className="flex-1 p-8 text-center"><p>Sign in to view your cart.</p><button className="btn-primary mt-4" onClick={() => { closeCart(); navigate('/login', { state: { from: { pathname: '/cart' } } }); }}>Sign in</button></div>
-          : items.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="w-24 h-24 bg-[#F5F1E8] rounded-full flex items-center justify-center mb-6">
-              <ShoppingBag className="text-[#A67B5B]" size={40} />
+        ) : status === 'guest' ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <p className="font-['Playfair_Display'] text-lg text-[#5D3A1A]">Sign in to see your bag</p>
+            <button type="button" className={PRIMARY} onClick={handleSignIn}>Sign in</button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#F5F1E8]">
+              <ShoppingBag className="text-[#8B5A2B]" size={32} aria-hidden="true" />
             </div>
-            {notices.map((notice, index) => <p key={index} role="status" className="text-sm text-[#A67B5B] mb-3">{notice}</p>)}
-            <h3 className="text-xl font-semibold text-[#5D3A1A] mb-2">
-              Your cart is empty
-            </h3>
-            <p className="text-[#A67B5B] mb-6">
-              Looks like you haven&apos;t added anything to your cart yet
-            </p>
-            <button
-              onClick={handleContinueShopping}
-              className="px-6 py-2 bg-[#8B5A2B] hover:bg-[#6B4423] text-white rounded-lg font-medium transition-colors"
-            >
-              Start Shopping
-            </button>
+            {noticeList}
+            <h3 className="mb-2 font-['Playfair_Display'] text-xl font-semibold text-[#5D3A1A]">Your bag is empty</h3>
+            <p className="mb-6 text-sm text-[#8B5A2B]">Nothing here yet. Have a look around.</p>
+            <Link to="/shop" onClick={closeCart} className={PRIMARY}>Browse pieces</Link>
           </div>
         ) : (
           <>
-            {/* Cart Items */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
-              {notices.map((notice, index) => <p key={index} role="status" className="text-sm text-[#A67B5B] mb-3">{notice}</p>)}
-              <div className="space-y-4">
+            <div className="custom-scrollbar flex-1 overflow-y-auto p-4">
+              {noticeList}
+              <ul className="space-y-5">
                 {items.map((item, index) => (
-                  <div
-                    key={`${item.productId}-${index}`}
-                    className="flex gap-4 p-3 bg-white rounded-lg border border-[#E8DFD0]"
-                  >
-                    {/* Product Image */}
-                    <img loading="lazy" decoding="async"
-                      src={item.image || ''}
-                      alt={item.name || 'Product'}
-                      className="w-20 h-20 object-cover rounded-lg bg-[#F5F1E8]"
+                  <li key={`${item.productId}-${index}`}>
+                    <BagLine
+                      item={item}
+                      size="compact"
+                      busy={isLoading}
+                      onNavigate={closeCart}
+                      onDecrease={
+                        (item.quantity || 1) > 1
+                          ? () => updateQuantity(item.productId, (item.quantity || 1) - 1, item.variantId)
+                          : undefined
+                      }
+                      onIncrease={() => updateQuantity(item.productId, (item.quantity || 1) + 1, item.variantId)}
+                      increaseDisabled={atStockLimit(item)}
+                      onRemove={() => removeItem(item.productId, item.variantId)}
                     />
-
-                    {/* Product Details */}
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-[#5D3A1A] truncate">
-                        {item.name || 'Unknown Product'}
-                      </h4>
-                      <p className="text-sm text-[#A67B5B] mb-2">
-                        ₦{((item.price || 0).toLocaleString())}
-                      </p>
-
-                      {/* Quantity Controls */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() =>
-                              updateQuantity(
-                                item.productId,
-                                (item.quantity || 1) - 1,
-                                item.variantId
-                              )
-                            }
-                            disabled={isLoading || (item.quantity || 1) <= 1}
-                            className="w-8 h-8 flex items-center justify-center bg-[#F5F1E8] hover:bg-[#E8DFD0] rounded-lg transition-colors disabled:opacity-50"
-                          >
-                            <Minus size={16} />
-                          </button>
-                          <span className="w-8 text-center font-medium text-[#5D3A1A]">
-                            {item.quantity || 1}
-                          </span>
-                          <button
-                            onClick={() =>
-                              updateQuantity(
-                                item.productId,
-                                (item.quantity || 1) + 1,
-                                item.variantId
-                              )
-                            }
-                            disabled={isLoading || atStockLimit(item)}
-                            aria-label={`Increase quantity of ${item.name}`}
-                            title={atStockLimit(item) ? 'No more in stock' : undefined}
-                            className="w-8 h-8 flex items-center justify-center bg-[#F5F1E8] hover:bg-[#E8DFD0] rounded-lg transition-colors disabled:opacity-50"
-                          >
-                            <Plus size={16} />
-                          </button>
-                        </div>
-
-                        <button
-                          onClick={() =>
-                            removeItem(
-                              item.productId,
-                              item.variantId
-                            )
-                          }
-                          disabled={isLoading}
-                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Item Total */}
-                    <div className="text-right">
-                      <p className="font-semibold text-[#8B5A2B]">
-                        ₦{(((item.price || 0) * (item.quantity || 1)).toLocaleString())}
-                      </p>
-                    </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
 
-            {/* Footer */}
-            <div className="border-t border-[#E8DFD0] p-4 space-y-4 bg-white">
-              {/* Summary */}
+            <div className="space-y-4 border-t border-[#E8DFD0] bg-white p-4">
               <div className="space-y-2 text-sm">
                 {discount > 0 && (
-                  <div className="flex justify-between text-[#A67B5B]">
+                  <div className="flex justify-between text-[#8B5A2B]">
                     <span>Subtotal</span>
-                    <span>₦{calculatedSubtotal.toLocaleString()}</span>
+                    <span>{formatNaira(calculatedSubtotal)}</span>
                   </div>
                 )}
-                {discount > 0 && <div className="flex justify-between text-[#A67B5B]"><span>Estimated discount</span><span>-₦{discount.toLocaleString()}</span></div>}
-                <div className="flex justify-between text-lg font-semibold text-[#5D3A1A] pt-2 border-t border-[#E8DFD0]">
+                {discount > 0 && (
+                  <div className="flex justify-between text-[#8B5A2B]">
+                    <span>Estimated discount</span>
+                    <span>-{formatNaira(discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-[#E8DFD0] pt-2 text-lg font-semibold text-[#5D3A1A]">
                   <span>Items total</span>
-                  <span>₦{calculatedTotal.toLocaleString()}</span>
+                  <span>{formatNaira(calculatedTotal)}</span>
                 </div>
+                <p className="text-xs text-[#8B5A2B]">Delivery is arranged with you on WhatsApp.</p>
               </div>
 
-              {/* Actions */}
-              <button
-                onClick={handleCheckout}
-                disabled={!canCheckout}
-                className="w-full bg-[#8B5A2B] hover:bg-[#6B4423] text-white py-3 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-              >
-                Proceed to Checkout
-                <ArrowRight size={18} />
+              <button type="button" onClick={handleCheckout} disabled={!canCheckout} className={PRIMARY}>
+                Go to checkout
               </button>
-              <button
-                onClick={handleContinueShopping}
-                className="w-full border-2 border-[#8B5A2B] text-[#8B5A2B] hover:bg-[#F5F1E8] py-3 rounded-lg font-medium transition-colors"
-              >
-                Continue Shopping
-              </button>
+              <Link to="/shop" onClick={closeCart} className={SECONDARY}>Keep shopping</Link>
             </div>
           </>
         )}

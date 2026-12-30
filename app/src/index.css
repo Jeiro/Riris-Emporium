@@ -267,4 +267,5 @@
 }
 
 @keyframes rrSlideInLeft { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes rrSlideInRight { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes rrFade { from { opacity: 0; } to { opacity: 1; } }

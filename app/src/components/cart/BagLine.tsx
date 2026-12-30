@@ -35,7 +35,13 @@ export const BagLine = ({
 
   return (
     <div className="flex gap-3 sm:gap-4">
-      <div className={`${thumb} shrink-0 overflow-hidden rounded-2xl border border-[#E8DFD0] bg-[#F5F1E8]`}>
+      <Link
+        to={`/product/${productId}`}
+        onClick={onNavigate}
+        tabIndex={-1}
+        aria-hidden="true"
+        className={`${thumb} block shrink-0 overflow-hidden rounded-2xl border border-[#E8DFD0] bg-[#F5F1E8]`}
+      >
         {showPhoto ? (
           <img
             loading="lazy"
@@ -50,7 +56,7 @@ export const BagLine = ({
             <span className="font-['Playfair_Display'] text-3xl text-[#D4C4A8]">{initialOf(item.name)}</span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
@@ -58,9 +64,9 @@ export const BagLine = ({
             <Link
               to={`/product/${productId}`}
               onClick={onNavigate}
-              className="line-clamp-2 break-words font-['Playfair_Display'] font-semibold leading-snug text-[#5D3A1A] motion-safe:transition-colors hover:text-[#8B5A2B]"
+              className="inline-block min-h-11 py-1 font-['Playfair_Display'] font-semibold leading-snug text-[#5D3A1A] motion-safe:transition-colors hover:text-[#8B5A2B]"
             >
-              {item.name}
+              <span className="line-clamp-2 break-words">{item.name}</span>
             </Link>
             <p className="mt-0.5 text-sm text-[#8B5A2B]">{formatNaira(item.price)}</p>
           </div>
