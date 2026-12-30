@@ -63,7 +63,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   const isFeatured = (product as { isFeatured?: boolean; featured?: boolean }).isFeatured
     || (product as { featured?: boolean }).featured;
   // Visible by default (phones have no hover); hidden until hover only where hover exists.
-  const reveal = '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-300';
+  const reveal = '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity duration-300';
 
   return (
     <div className="group relative bg-white rounded-3xl overflow-hidden border border-[#E8DFD0] lift">

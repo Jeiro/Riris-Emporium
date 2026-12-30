@@ -54,3 +54,16 @@ test('Shop.tsx: new header, chips and toggles, old filter UI gone', () => {
   assert.match(shop, /Featured/);
   assert.match(shop, /In stock/);
 });
+
+const shopSrc = readFileSync(new URL('../src/pages/Shop.tsx', import.meta.url), 'utf8');
+
+test('Shop ignores old minPrice/maxPrice URL params', () => {
+  assert.ok(!shopSrc.includes("searchParams.get('minPrice')"));
+  assert.ok(!shopSrc.includes("searchParams.get('maxPrice')"));
+});
+
+test('chip row has top padding so the focus ring is not clipped', () => {
+  const m = shopSrc.match(/className="([^"]*overflow-x-auto[^"]*)"/);
+  assert.ok(m, 'chip row found');
+  assert.match(m[1], /(^|\s)pt-1(\s|$)/);
+});

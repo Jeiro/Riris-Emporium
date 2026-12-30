@@ -36,3 +36,8 @@ test('ProductCard source rules', () => {
 test('ProductGrid uses two columns on phones', () => {
   assert.ok(read('ProductGrid.tsx').includes('grid-cols-2'));
 });
+
+test('hover-revealed card buttons also reveal on keyboard focus', () => {
+  const src = read('ProductCard.tsx');
+  assert.ok(src.includes('[@media(hover:hover)]:group-focus-within:opacity-100'));
+});

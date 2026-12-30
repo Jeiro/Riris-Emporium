@@ -38,8 +38,6 @@ export const Shop = () => {
       sort: searchParams.get('sort') || undefined,
       category: searchParams.get('category') || undefined,
       search: searchParams.get('search') || undefined,
-      minPrice: searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined,
-      maxPrice: searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined,
       featured: searchParams.get('featured') === 'true' || undefined,
       inStock: searchParams.get('inStock') === 'true' || undefined
     };
@@ -125,7 +123,7 @@ export const Shop = () => {
 
       <div className="container-custom py-8 lg:py-12">
         {/* Category chips */}
-        <div className="flex gap-2 overflow-x-auto sm:flex-wrap pb-3 mb-6 -mx-1 px-1">
+        <div className="flex gap-2 overflow-x-auto sm:flex-wrap pt-1 pb-3 mb-6 -mx-1 px-1">
           {chips.map((chip) => (
             <button
               key={chip.label}
