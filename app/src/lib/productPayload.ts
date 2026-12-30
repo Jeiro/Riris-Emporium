@@ -1,7 +1,8 @@
 import type { Product } from '../types';
+import { MAX_PHOTOS } from './productGallery.ts';
 
 // Existing flat catalog contract used by reads, carts and product creation.
-// Gallery/threshold persistence needs a verified schema; do not send nested UI data.
+// Photos: products.images holds the gallery, products.image its first photo (the cover).
 export function productWritePayload(data: Partial<Product>) {
   const payload: Record<string, unknown> = {};
   for (const field of ['name', 'description', 'category', 'sku'] as const) {
@@ -19,7 +20,11 @@ export function productWritePayload(data: Partial<Product>) {
     && data.compareAtPrice <= data.price) {
     throw new Error('The "compare at" price must be higher than the price.');
   }
-  if (data.images !== undefined) payload.image = data.images[0] ?? null;
+  if (data.images !== undefined) {
+    if (data.images.length > MAX_PHOTOS) throw new Error(`A product can have at most ${MAX_PHOTOS} photos.`);
+    payload.image = data.images[0] ?? null;
+    payload.images = [...data.images];
+  }
   if (data.inventory?.quantity !== undefined) {
     const stock = data.inventory.quantity;
     if (!Number.isSafeInteger(stock) || stock < 0) throw new Error('Stock must be a non-negative whole number.');
@@ -29,14 +34,4 @@ export function productWritePayload(data: Partial<Product>) {
   return payload;
 }
 
-const PRODUCT_IMAGES = '/storage/v1/object/public/product-images/';
-// Storage path of a photo in our product-images bucket, or null for anything else.
-export function storagePathFromPublicUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    if (!parsed.hostname.endsWith('.supabase.co') || !parsed.pathname.startsWith(PRODUCT_IMAGES)) return null;
-    const path = decodeURIComponent(parsed.pathname.slice(PRODUCT_IMAGES.length));
-    return path && !path.split('/').includes('..') ? path : null;
-  } catch { return null; }
-}
+export { storagePathFromPublicUrl } from './productGallery.ts';

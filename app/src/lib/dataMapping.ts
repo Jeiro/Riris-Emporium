@@ -1,5 +1,6 @@
 // Data mapping utilities to convert between Supabase schema and frontend types
 import type { Product } from '../types';
+import { productPhotoUrls } from './productGallery.ts';
 
 interface SupabaseProduct {
   id: string;
@@ -8,6 +9,7 @@ interface SupabaseProduct {
   price: number;
   compare_at_price?: number;
   image?: string;
+  images?: string[] | null;
   category?: string;
   subcategory?: string;
   tags?: string[];
@@ -32,7 +34,7 @@ export const mapSupabaseProductToFrontend = (supabaseProduct: SupabaseProduct): 
     description: supabaseProduct.description,
     price: supabaseProduct.price,
     compareAtPrice: supabaseProduct.compare_at_price,
-    images: supabaseProduct.image ? [supabaseProduct.image] : [],
+    images: productPhotoUrls(supabaseProduct),
     category: supabaseProduct.category || 'uncategorized',
     subcategory: supabaseProduct.subcategory,
     tags: supabaseProduct.tags || [],
@@ -67,6 +69,7 @@ export const mapFrontendProductToSupabase = (product: Product): SupabaseProduct 
     price: product.price,
     compare_at_price: product.compareAtPrice,
     image: product.images?.[0] ?? undefined,
+    images: product.images ?? [],
     category: product.category,
     stock: product.inventory?.quantity || 0,
     featured: product.isFeatured || false,

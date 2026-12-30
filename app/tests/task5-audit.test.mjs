@@ -65,13 +65,14 @@ test('synthetic add -> catalog -> cart uses the same flat product contract', asy
 
 // Characterization tests intentionally reproduce unresolved defects. Passing
 // means the audit evidence is reproducible, not that these behaviors are correct.
-test('product creation persists supported flat fields; gallery and threshold remain unsupported', async () => {
+test('product creation persists flat fields and the photo gallery; threshold remains unsupported', async () => {
   reply({ data: product, error: null });
   await productService.createProduct({ sku: 'SYNTHETIC', compareAtPrice: 3000, images: [product.image, 'https://assets.invalid/second.png'], inventory: { quantity: 8, lowStockThreshold: 2 } });
   const sent = payload(queries('products')[0], 'insert');
   assert.equal(sent.image, product.image); assert.equal(sent.stock, 8);
+  assert.deepEqual(sent.images, [product.image, 'https://assets.invalid/second.png']);
   assert.equal(sent.sku, 'SYNTHETIC'); assert.equal(sent.compare_at_price, 3000);
-  for (const field of ['images', 'low_stock_threshold']) assert.equal(Object.hasOwn(sent, field), false);
+  assert.equal(Object.hasOwn(sent, 'low_stock_threshold'), false);
 });
 test('product edit uses the same flat stock/image/price fields as creation', async () => {
   reply({ data: product, error: null });

@@ -1,5 +1,6 @@
 import { catalogQuery } from '../lib/catalogQuery';
-import { productWritePayload, storagePathFromPublicUrl } from '../lib/productPayload';
+import { productWritePayload } from '../lib/productPayload';
+import { productPhotoUrls, unusedPhotoPaths } from '../lib/productGallery';
 import { supabase } from '../lib/supabase';
 import { assertStoreWritable } from '../lib/previewWrites';
 import { mapSupabaseProductToFrontend } from '../lib/dataMapping';
@@ -195,15 +196,20 @@ export const productService = {
   deleteProduct: async (id: string): Promise<void> => {
     assertStoreWritable();
     try {
-      const { data: removed, error } = await supabase.from('products').delete().eq('id', id).select('image');
+      const { data: removed, error } = await supabase.from('products').delete().eq('id', id).select('image,images');
       if (error) throw error;
-      // Remove the photo too, unless another product still shows it. Best effort: the
-      // product is already gone, so a failed cleanup only leaves an unused file.
-      const path = storagePathFromPublicUrl(removed?.[0]?.image as string | undefined);
-      if (path) {
-        const { count } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('image', removed![0].image);
-        if (count === 0) await supabase.storage.from('product-images').remove([path]).catch(() => undefined);
-      }
+      // Remove its photos too, unless another product still shows them. Best effort: the
+      // product is already gone, so a failed cleanup only leaves unused files.
+      const stillUsed = async (url: string) => {
+        const [cover, gallery] = await Promise.all([
+          supabase.from('products').select('id', { count: 'exact', head: true }).eq('image', url),
+          supabase.from('products').select('id', { count: 'exact', head: true }).contains('images', [url]),
+        ]);
+        if (cover.error || gallery.error || cover.count === null || gallery.count === null) throw new Error('Photo check failed');
+        return cover.count + gallery.count > 0;
+      };
+      const paths = await unusedPhotoPaths(productPhotoUrls(removed?.[0] ?? {}), stillUsed);
+      if (paths.length) await supabase.storage.from('product-images').remove(paths).catch(() => undefined);
     } catch (error) {
       console.error('Supabase error deleting product:', error);
       throw error;
