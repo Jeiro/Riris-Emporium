@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ShoppingBag, MessageCircle, BadgeCheck } from 'lucide-react';
 
 const STEPS = [
-  { icon: ShoppingBag, title: 'Pick your pieces', text: 'Add what you love to your cart. No account needed to browse.' },
+  { icon: ShoppingBag, title: 'Pick your pieces', text: 'Add what you love to your bag. No account needed to browse.' },
   { icon: MessageCircle, title: 'Send it on WhatsApp', text: 'Your order arrives in our chat with every detail filled in.' },
   { icon: BadgeCheck, title: 'Confirm and pay', text: 'We confirm the price and delivery with you, then you pay by bank transfer.' },
 ];

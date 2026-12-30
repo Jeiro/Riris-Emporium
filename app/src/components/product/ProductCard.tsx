@@ -30,7 +30,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
     e.stopPropagation();
 
     if (!user) {
-      addNotification({ type: 'warning', message: 'Please log in to add items to cart' });
+      addNotification({ type: 'warning', message: 'Please sign in to add pieces to your bag' });
       navigate('/login');
       return;
     }
@@ -44,10 +44,10 @@ export const ProductCard = ({ product }: ProductCardProps) => {
         image: photo ?? '',
         quantity: 1
       });
-      addNotification({ type: 'success', message: `${product.name} added to cart` });
+      addNotification({ type: 'success', message: `${product.name} added to your bag` });
       openCart();
     } catch (error) {
-      addNotification({ type: 'error', message: error instanceof Error ? error.message : 'Failed to add to cart' });
+      addNotification({ type: 'error', message: error instanceof Error ? error.message : 'Could not add to your bag' });
     } finally {
       setIsAdding(false);
     }

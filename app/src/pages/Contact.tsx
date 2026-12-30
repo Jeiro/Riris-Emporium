@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Send } from 'lucide-react';
 import { BUSINESS_EMAIL, prepareContactDraft } from '../lib/contact';
-import { WHATSAPP_URL } from '../lib/whatsappCheckout';
+import { formatNgPhone } from '../lib/siteNav.ts';
+import { WHATSAPP_NUMBER, WHATSAPP_URL } from '../lib/whatsappCheckout';
 
 export const Contact = () => {
   useEffect(() => {
@@ -44,30 +45,17 @@ export const Contact = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative py-20 lg:py-28 bg-[#5D3A1A]">
-        <div className="absolute inset-0 opacity-10">
-          <div 
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-            }}
-          />
-        </div>
-        <div className="container-custom relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <p className="text-[#D4C4A8] uppercase tracking-widest text-sm mb-4">
-              Get In Touch
-            </p>
-            <h1 
-              className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6"
+      <section className="bg-[#FAF7F2] py-16 lg:py-24">
+        <div className="container-custom">
+          <div className="max-w-3xl">
+            <h1
+              className="mb-4 text-4xl font-bold text-[#3B1F0A] md:text-5xl lg:text-6xl"
               style={{ fontFamily: 'Playfair Display, serif' }}
             >
-              Contact Us
+              Talk to us
             </h1>
-            <p className="text-xl text-[#FAF7F2]/80 leading-relaxed">
-              We would love to hear from you. Reach out to us for any inquiries, 
-              feedback, or assistance.
+            <p className="text-lg leading-relaxed text-[#5D3A1A]">
+              The quickest way to reach the shop is WhatsApp. Email works too.
             </p>
           </div>
         </div>
@@ -79,16 +67,13 @@ export const Contact = () => {
           <div className="grid lg:grid-cols-2 gap-12">
             {/* Form */}
             <div>
-              <p className="text-[#A67B5B] uppercase tracking-widest text-sm mb-4">
-                Prepare an Email
-              </p>
-              <h2 
+              <h2
                 className="text-3xl lg:text-4xl font-bold text-[#5D3A1A] mb-6"
                 style={{ fontFamily: 'Playfair Display, serif' }}
               >
-                How Can We Help?
+                Or prepare an email
               </h2>
-              <p className="text-[#A67B5B] mb-8">
+              <p className="text-[#5D3A1A] mb-8">
                 Prepare an email to Ririsemporium@gmail.com. You will need to send it from your email app. This website does not send or store your message.
               </p>
 
@@ -178,12 +163,31 @@ export const Contact = () => {
               </form>
             </div>
 
-            <aside className="self-start bg-[#F5F1E8] rounded-xl p-8 space-y-4">
+            <aside className="order-first lg:order-none lg:col-start-2 lg:row-start-1 self-start rounded-2xl bg-[#F5F1E8] p-8 space-y-4">
               <MessageCircle size={28} className="text-[#8B5A2B]" aria-hidden="true" />
-              <h2 className="text-2xl font-semibold text-[#5D3A1A]">Chat with the store</h2>
-              <p className="text-[#5D3A1A]">Ask about a product, delivery, or payment for an order. If you have an order number, include it in your message.</p>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex">Message us on WhatsApp</a>
-              <p><Link to="/faq" className="text-[#8B5A2B] underline">Frequently asked questions</Link></p>
+              <h2 className="text-2xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>Chat with the store</h2>
+              <p className="text-[#5D3A1A]">Ask about a piece, delivery, or payment for an order. If you have an order number, include it in your message.</p>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#5D3A1A] px-6 text-sm font-semibold text-[#FAF7F2] hover:bg-[#3B1F0A] motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2"
+              >
+                Message us on WhatsApp
+              </a>
+              <dl className="space-y-3 text-[#5D3A1A]">
+                <div>
+                  <dt className="text-sm font-semibold uppercase tracking-[0.15em] text-[#8B5A2B]">WhatsApp</dt>
+                  <dd>{formatNgPhone(WHATSAPP_NUMBER)}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-semibold uppercase tracking-[0.15em] text-[#8B5A2B]">Email</dt>
+                  <dd>
+                    <a href={`mailto:${BUSINESS_EMAIL}`} className="inline-flex min-h-11 items-center break-all text-[#8B5A2B] underline">{BUSINESS_EMAIL}</a>
+                  </dd>
+                </div>
+              </dl>
+              <p><Link to="/faq" className="inline-flex min-h-11 items-center text-[#8B5A2B] underline">Frequently asked questions</Link></p>
             </aside>
           </div>
         </div>

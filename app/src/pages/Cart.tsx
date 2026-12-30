@@ -1,53 +1,63 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Minus, Plus, Trash2, ShoppingBag, ArrowLeft, ArrowRight, Tag } from 'lucide-react';
+import { ShoppingBag, ArrowLeft } from 'lucide-react';
 import { useCart, useAuth } from '../hooks';
 import { atStockLimit, cartUnitCount } from '../lib/cartCalculations';
+import { bagCountLabel, formatNaira, lineProductId } from '../lib/bagView.ts';
+import { BagLine } from '../components/cart/BagLine';
+
+const RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F2]';
+const PRIMARY = `flex min-h-11 w-full items-center justify-center rounded-full bg-[#5D3A1A] px-5 text-sm font-medium text-white motion-safe:transition-colors hover:bg-[#3B1F0A] disabled:cursor-not-allowed disabled:opacity-50 ${RING}`;
+const SECONDARY = `flex min-h-11 w-full items-center justify-center rounded-full border border-[#8B5A2B] px-5 text-sm font-medium text-[#5D3A1A] motion-safe:transition-colors hover:bg-[#F5F1E8] ${RING}`;
 
 export const CartPage = () => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading } = useAuth();
   const location = useLocation();
-  const { items, isLoading, updateQuantity, removeItem, subtotal, total, discount, error, retry, status, canCheckout, notices } = useCart();
+  const { cart, items, isLoading, updateQuantity, removeItem, subtotal, total, discount, error, retry, status, canCheckout, notices } = useCart();
 
   useEffect(() => {
     if (!authLoading && !error && !user) navigate('/login', { replace: true, state: { from: location } });
   }, [user, authLoading, error, navigate, location]);
 
-  const getProductId = (productId: string | { _id: string }) =>
-    typeof productId === 'string' ? productId : productId._id;
-
-  if (authLoading || isLoading) {
+  if (authLoading || (isLoading && !cart)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-3 border-[#E8DFD0] border-t-[#8B5A2B] rounded-full animate-spin" style={{ borderWidth: 3 }} />
-          <p className="text-[#A67B5B] text-sm">Loading cart…</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2]">
+        <div role="status" className="flex flex-col items-center gap-4">
+          <div className="h-12 w-12 rounded-full border-[3px] border-[#E8DFD0] border-t-[#8B5A2B] motion-safe:animate-spin" />
+          <p className="text-sm text-[#8B5A2B]">Loading cart…</p>
         </div>
       </div>
     );
   }
 
-  if (error) return <div role="alert" className="container-custom py-24 text-center text-[#5D3A1A]">
-    <h1 className="text-2xl font-bold mb-3">Cart unavailable</h1><p>{error}</p>
-    <button onClick={() => void retry()} className="btn-primary mt-4">Retry</button>
-  </div>;
+  if (error) {
+    return (
+      <div role="alert" className="container-custom mx-auto max-w-md py-24 text-center text-[#5D3A1A]">
+        <h1 className="mb-3 font-['Playfair_Display'] text-2xl font-bold">Cart unavailable</h1>
+        <p>{error}</p>
+        <button type="button" onClick={() => void retry()} className={`${PRIMARY} mt-4`}>Retry</button>
+      </div>
+    );
+  }
   if (status === 'guest') return null;
+
+  const noticeList = notices.map((notice, index) => (
+    <p key={index} role="status" className="mb-4 text-sm text-[#8B5A2B]">{notice}</p>
+  ));
+
   if (items.length === 0) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-4">
-        <div className="text-center max-w-sm">
-          <div className="w-24 h-24 bg-[#F5F1E8] rounded-full flex items-center justify-center mx-auto mb-6">
-            <ShoppingBag size={36} className="text-[#D4C4A8]" />
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] p-4">
+        <div className="max-w-sm text-center">
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-[#F5F1E8]">
+            <ShoppingBag size={36} className="text-[#8B5A2B]" aria-hidden="true" />
           </div>
-          {notices.map((notice, index) => <p key={index} role="status" className="text-sm text-[#A67B5B] mb-3">{notice}</p>)}
-          <h1 className="text-2xl font-bold text-[#5D3A1A] mb-3" style={{ fontFamily: 'Playfair Display, serif' }}>
-            Your Cart is Empty
-          </h1>
-          <p className="text-[#A67B5B] mb-8">Looks like you haven't added anything yet. Start exploring our curated collection!</p>
-          <Link to="/shop" className="btn-primary inline-flex items-center gap-2">
-            <ShoppingBag size={18} /> Start Shopping
-          </Link>
+          {noticeList}
+          <h1 className="mb-3 font-['Playfair_Display'] text-2xl font-bold text-[#5D3A1A]">Your bag is empty</h1>
+          <p className="mb-8 text-[#8B5A2B]">Nothing here yet. Have a look around the shop.</p>
+          <Link to="/shop" className={PRIMARY}>Browse pieces</Link>
         </div>
       </div>
     );
@@ -55,143 +65,78 @@ export const CartPage = () => {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
-      <div className="container-custom py-12">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-10">
+      <div className="container-custom py-10 sm:py-12">
+        <div className="mb-8 flex items-center gap-4">
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="p-2.5 bg-white border border-[#E8DFD0] rounded-xl hover:bg-[#F5F1E8] transition-colors"
+            aria-label="Go back"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E8DFD0] bg-white text-[#5D3A1A] motion-safe:transition-colors hover:bg-[#F5F1E8] ${RING}`}
           >
-            <ArrowLeft size={20} className="text-[#5D3A1A]" />
+            <ArrowLeft size={20} aria-hidden="true" />
           </button>
           <div>
-            <h1 className="text-3xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>
-              Shopping Cart
-            </h1>
-            <p className="text-sm text-[#A67B5B] mt-0.5">{cartUnitCount(items)} item{cartUnitCount(items) !== 1 ? 's' : ''} in your cart</p>
+            <h1 className="font-['Playfair_Display'] text-3xl font-bold text-[#5D3A1A]">Your bag</h1>
+            <p className="mt-0.5 text-sm text-[#8B5A2B]">{bagCountLabel(cartUnitCount(items))}</p>
           </div>
         </div>
 
-        {notices.map((notice, index) => <p key={index} role="status" className="text-[#A67B5B] mb-4">{notice}</p>)}
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Cart Items */}
-          <div className="lg:col-span-2 space-y-4">
-            {items.map((item, index) => (
-              <div
-                key={`${getProductId(item.productId)}-${index}`}
-                className="bg-white rounded-2xl border border-[#E8DFD0] p-5 flex gap-5 animate-fade-in-up transition-shadow hover:shadow-md"
-              >
-                {/* Image */}
-                <Link to={`/product/${getProductId(item.productId)}`} className="flex-shrink-0">
-                  <img loading="lazy" decoding="async"
-                    src={item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80'}
-                    alt={item.name}
-                    className="w-24 h-24 lg:w-28 lg:h-28 object-cover rounded-xl border border-[#E8DFD0]"
-                    onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80'; }}
-                  />
-                </Link>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <Link to={`/product/${getProductId(item.productId)}`}>
-                    <h3 className="font-semibold text-[#5D3A1A] mb-1 hover:text-[#8B5A2B] transition-colors line-clamp-2">
-                      {item.name}
-                    </h3>
-                  </Link>
-                  <p className="text-[#8B5A2B] font-bold text-lg mb-3">₦{item.price.toLocaleString()}</p>
-
-                  {/* Quantity */}
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center border border-[#E8DFD0] rounded-xl overflow-hidden bg-[#FAF7F2]">
-                      <button
-                        aria-label={`Decrease quantity of ${item.name}`}
-                        onClick={() => updateQuantity(getProductId(item.productId), item.quantity - 1, item.variantId)}
-                        disabled={isLoading || item.quantity <= 1}
-                        className="w-9 h-9 flex items-center justify-center text-[#A67B5B] hover:bg-[#F5F1E8] disabled:opacity-40 transition-colors"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="w-10 text-center text-sm font-semibold text-[#5D3A1A]">{item.quantity}</span>
-                      <button
-                        aria-label={`Increase quantity of ${item.name}`}
-                        onClick={() => updateQuantity(getProductId(item.productId), item.quantity + 1, item.variantId)}
-                        disabled={isLoading || atStockLimit(item)}
-                        title={atStockLimit(item) ? 'No more in stock' : undefined}
-                        className="w-9 h-9 flex items-center justify-center text-[#A67B5B] hover:bg-[#F5F1E8] disabled:opacity-40 transition-colors"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                    <button
-                      aria-label={`Remove ${item.name} from cart`}
-                      onClick={() => removeItem(getProductId(item.productId), item.variantId)}
-                      disabled={isLoading}
-                      className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-600 transition-colors disabled:opacity-40"
-                    >
-                      <Trash2 size={14} /> Remove
-                    </button>
-                  </div>
-                </div>
-
-                {/* Line total */}
-                <div className="text-right flex-shrink-0">
-                  <p className="text-lg font-bold text-[#5D3A1A]">
-                    ₦{(item.price * item.quantity).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            ))}
-
-            {/* Continue shopping */}
+        {noticeList}
+        <div className="grid gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <ul className="space-y-4">
+              {items.map((item) => {
+                const id = lineProductId(item.productId);
+                return (
+                  <li key={`${lineProductId(item.productId)}-${item.variantId ?? ''}`} className="rounded-2xl border border-[#E8DFD0] bg-white p-4 sm:p-5">
+                    <BagLine
+                      item={item}
+                      size="roomy"
+                      busy={isLoading}
+                      onDecrease={item.quantity > 1 ? () => updateQuantity(id, item.quantity - 1, item.variantId) : undefined}
+                      onIncrease={() => updateQuantity(id, item.quantity + 1, item.variantId)}
+                      increaseDisabled={atStockLimit(item)}
+                      onRemove={() => removeItem(id, item.variantId)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
             <Link
               to="/shop"
-              className="inline-flex items-center gap-2 text-sm text-[#8B5A2B] hover:text-[#6B4423] font-medium transition-colors group mt-2"
+              className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-medium text-[#8B5A2B] hover:text-[#5D3A1A] ${RING}`}
             >
-              <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-              Continue Shopping
+              <ArrowLeft size={16} aria-hidden="true" />
+              Keep shopping
             </Link>
           </div>
 
-          {/* Order Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-[#E8DFD0] p-6 sticky top-24">
-              <h2 className="text-xl font-bold text-[#5D3A1A] mb-6" style={{ fontFamily: 'Playfair Display, serif' }}>
-                Order Summary
-              </h2>
-
-              <div className="space-y-3 mb-5">
+            <div className="rounded-2xl border border-[#E8DFD0] bg-white p-6 lg:sticky lg:top-24">
+              <h2 className="mb-5 font-['Playfair_Display'] text-xl font-bold text-[#5D3A1A]">Order summary</h2>
+              <div className="mb-4 space-y-2 text-sm">
                 {discount > 0 && (
-                  <div className="flex justify-between text-sm text-[#A67B5B]">
-                    <span>Subtotal ({cartUnitCount(items)} item{cartUnitCount(items) !== 1 ? 's' : ''})</span>
-                    <span>₦{subtotal.toLocaleString()}</span>
+                  <div className="flex justify-between text-[#8B5A2B]">
+                    <span>Subtotal</span>
+                    <span>{formatNaira(subtotal)}</span>
                   </div>
                 )}
                 {discount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="flex items-center gap-1.5 text-emerald-600"><Tag size={12} /> Discount</span>
-                    <span className="text-emerald-600 font-medium">-₦{discount.toLocaleString()}</span>
+                  <div className="flex justify-between text-[#8B5A2B]">
+                    <span>Estimated discount</span>
+                    <span>-{formatNaira(discount)}</span>
                   </div>
                 )}
               </div>
-
-              <div className="border-t border-[#F5F1E8] pt-4 mb-6">
-                <div className="flex justify-between font-bold text-[#5D3A1A]">
-                  <span className="text-lg">Items total</span>
-                  <span className="text-xl text-[#8B5A2B]">₦{total.toLocaleString()}</span>
-                </div>
+              <div className="mb-3 flex justify-between border-t border-[#E8DFD0] pt-4 font-semibold text-[#5D3A1A]">
+                <span className="text-lg">Items total</span>
+                <span className="text-xl">{formatNaira(total)}</span>
               </div>
-
-              <button
-                onClick={() => navigate('/checkout')}
-                disabled={!canCheckout}
-                className="w-full btn-primary flex items-center justify-center gap-2 py-4 rounded-xl text-base mb-3"
-              >
-                Proceed to Checkout <ArrowRight size={18} />
+              <p className="mb-5 text-xs text-[#8B5A2B]">Delivery is arranged with you on WhatsApp.</p>
+              <button type="button" onClick={() => navigate('/checkout')} disabled={!canCheckout} className={PRIMARY}>
+                Go to checkout
               </button>
-
-              <p className="text-xs text-center text-[#A67B5B] flex items-center justify-center gap-1">
-                Agree delivery separately with the shop on WhatsApp before paying.
-              </p>
+              <Link to="/shop" className={`${SECONDARY} mt-3`}>Keep shopping</Link>
             </div>
           </div>
         </div>
