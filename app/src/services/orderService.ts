@@ -3,6 +3,8 @@ import { rejectUnverifiedPayment } from '../lib/paymentAvailability';
 import { fillItemImages, isOrderId, mapCustomerOrder, OrderDetailError } from '../lib/orderDetails';
 import type { CustomerOrder } from '../lib/orderDetails';
 import { supabase } from '../lib/supabase';
+import { cancelErrorMessage } from '../lib/orderCancellation';
+import { assertStoreWritable } from '../lib/previewWrites';
 import type { Order, PaginationMeta } from '../types';
 
 interface OrdersResponse {
@@ -30,7 +32,8 @@ export const orderService = {
       let query = supabase
         .from('orders')
         .select('*')
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .is('hidden_at', null);
 
       if (params?.status) {
         query = query.eq('status', params.status);
@@ -40,7 +43,8 @@ export const orderService = {
       const { count } = await supabase
         .from('orders')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .is('hidden_at', null);
 
       const { data, error } = await query
         .order('created_at', { ascending: false })
@@ -104,10 +108,15 @@ export const orderService = {
     return order;
   },
 
-  // No direct writes to order state; fulfillment needs an audited command.
-  cancelOrder: async (_id: string): Promise<Order> => {
-    void _id;
-    throw new Error('Order cancellation is unavailable until an audited command is approved.');
+  // Customer cancels their own unpaid order through the audited database command.
+  // idempotencyKey: held by the caller per action (attemptKeys) so a retry replays.
+  cancelOrder: async (id: string, expectedRevision: number, reason: string | undefined, idempotencyKey: string): Promise<void> => {
+    assertStoreWritable();
+    const note = reason?.replace(/\s+/g, ' ').trim();
+    const request: Record<string, unknown> = { orderId: id, expectedRevision, idempotencyKey };
+    if (note) request.reason = note.slice(0, 300);
+    const { error } = await supabase.rpc('riris_cancel_order', { request });
+    if (error) throw new Error(cancelErrorMessage(error.message));
   },
 
   // Get all orders (admin)

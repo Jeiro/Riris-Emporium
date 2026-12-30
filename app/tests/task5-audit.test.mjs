@@ -145,11 +145,21 @@ test('cart conflict fails rather than inventing persistence', async () => {
   reply({ data: null, error: null });
   await assert.rejects(cartService.clearCart(context()), /changed elsewhere/);
 });
-test('address update still relies on RLS; direct order cancellation is blocked', async () => {
+test('address update still relies on RLS; order cancellation only uses the audited command', async () => {
   reply({ data: [], error: null }); await userService.updateAddress('synthetic-address', { city: 'Synthetic city' });
   assert.equal(hasOwner(queries('user_addresses')[0]), false);
-  await assert.rejects(orderService.cancelOrder('synthetic-order'), /audited command/);
-  assert.deepEqual(queries('orders'), []);
+  reply({ data: { orderId: 'synthetic-order', status: 'cancelled', revision: 3 }, error: null });
+  await orderService.cancelOrder('synthetic-order', 2, ' changed\nmy   mind ', '00000000-0000-4000-8000-00000000c0de');
+  const calls = state.calls.filter(call => call.rpc);
+  assert.equal(calls.length, 1); assert.equal(calls[0].rpc, 'riris_cancel_order');
+  const { request } = calls[0].args;
+  assert.equal(request.orderId, 'synthetic-order'); assert.equal(request.expectedRevision, 2);
+  assert.equal(request.reason, 'changed my mind', 'line breaks and runs of spaces are collapsed (the database refuses control characters)');
+  assert.equal(request.idempotencyKey, '00000000-0000-4000-8000-00000000c0de', 'the caller-held key is sent, so a retry replays');
+  reply({ data: null, error: { message: 'INVALID_TRANSITION' } });
+  await assert.rejects(orderService.cancelOrder('synthetic-order', 2, undefined, '00000000-0000-4000-8000-00000000c0df'), /can no longer be cancelled/);
+  assert.equal(Object.hasOwn(state.calls.filter(call => call.rpc)[1].args.request, 'reason'), false, 'no reason sends no reason key');
+  assert.deepEqual(queries('orders'), [], 'no direct write to the orders table');
 });
 test('known gap: legacy payment history has no owner query predicate', async () => {
   reply({ data: [], count: 0, error: null }); await paymentService.getPayments();

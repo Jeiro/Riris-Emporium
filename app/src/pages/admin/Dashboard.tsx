@@ -84,7 +84,7 @@ const DashboardContent = () => {
     try {
       setIsLoading(true); setError(''); setStats(null); setRecentOrders([]);
       const { data: orders, error: ordersError } = await supabase
-        .from('orders').select('*').order('created_at', { ascending: false });
+        .from('orders').select('*').is('hidden_at', null).order('created_at', { ascending: false });
       if (ordersError) throw ordersError;
 
       const { data: users, error: usersError } = await supabase
@@ -106,6 +106,7 @@ const DashboardContent = () => {
       const { data: recentData } = await supabase
         .from('orders')
         .select('id, order_number, total, status, created_at, user_id')
+        .is('hidden_at', null)
         .order('created_at', { ascending: false })
         .limit(8);
 

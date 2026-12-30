@@ -40,6 +40,8 @@ async function auth(method, args) {
 }
 export const supabase = {
   from: query,
+  // Database functions: recorded, answered from the shared reply queue.
+  rpc: async (name, args) => { state.calls.push({ rpc: name, args }); return state.replies.shift() ?? { data: null, error: null }; },
   auth: Object.fromEntries(['getUser', 'signUp', 'signInWithPassword', 'signOut', 'updateUser'].map(method => [method, args => auth(method, args)])),
 };
 export async function getAuthUser() { return (await supabase.auth.getUser()).data.user; }

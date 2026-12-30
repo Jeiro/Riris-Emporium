@@ -37,7 +37,7 @@ const CustomerOrders = () => {
       setIsLoading(true); setError(null); setOrders([]);
       try {
         const { data, error } = await supabase.from('orders').select('*')
-          .eq('user_id', owner).order('created_at', { ascending: false });
+          .eq('user_id', owner).is('hidden_at', null).order('created_at', { ascending: false });
         if (!current()) return;
         if (error || data?.some(row => row.user_id !== owner)) throw new Error('Could not load orders.');
         setOrders(data || []);

@@ -8,6 +8,10 @@ import { savedOrderService } from '../../services/savedOrderService';
 import { verifiedSession } from '../../lib/verifiedSession';
 import { checkoutAttempt, completeCheckoutAttempt } from '../../lib/checkoutAttempt';
 import { ngnToMinor } from '../../lib/adminAmounts';
+import { CANCEL_REASONS, attemptKeys, canCancel, canHide, staffCancelReason } from '../../lib/orderCancellation';
+
+// Module-level: a retry after a timeout reuses its key even if the panel re-renders.
+const staffAttempts = attemptKeys();
 
 const staffService = mainStore ? mainStaffOrders : savedOrderService;
 const money = (minor: number | null) => minor === null ? 'Awaiting delivery quote' : `₦${(minor / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
@@ -54,10 +58,12 @@ export function SavedOrders({ owner }: { owner: string }) {
         <td className="p-3">{row.quoteStatus.replaceAll('_', ' ')}</td><td className="p-3">{row.paymentStatus}</td><td className="p-3">{row.fulfillmentStatus}</td>
         <td className="p-3"><button className={button} onClick={() => setSelected(row.id)}>Review order</button></td>
       </tr>)}</tbody></table></div>}
-    {order && <OrderReview key={`${order.id}:${order.revision}`} order={order} owner={owner} refresh={reload} />}
+    {order && <OrderReview key={`${order.id}:${order.revision}`} order={order} owner={owner} refresh={reload} onRemoved={() => setSelected(null)} />}
   </div></AdminLayout>;
 }
-function OrderReview({ order, owner, refresh }: { order: AdminOrder; owner: string; refresh: () => Promise<void> }) {
+function OrderReview({ order, owner, refresh, onRemoved }: { order: AdminOrder; owner: string; refresh: () => Promise<void>; onRemoved: () => void }) {
+  const [cancelChoice, setCancelChoice] = useState('');
+  const [cancelNote, setCancelNote] = useState('');
   const [fee, setFee] = useState('');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -105,6 +111,28 @@ function OrderReview({ order, owner, refresh }: { order: AdminOrder; owner: stri
     catch (err) { if (current()) setMessage(err instanceof Error ? err.message : 'Could not update fulfillment.'); }
     finally { lock.current = false; if (current()) setBusy(false); }
   }
+  // Cancel and remove only exist on the live store (the demo service has no audited command).
+  async function cancel(event: FormEvent) {
+    event.preventDefault();
+    if (lock.current || !current()) return;
+    let why: string;
+    try { why = staffCancelReason(cancelChoice, cancelNote); } catch (err) { setMessage(err instanceof Error ? err.message : 'Choose a reason for cancelling.'); return; }
+    if (!window.confirm(`Cancel order ${order.reference}? This cannot be undone.`)) return;
+    lock.current = true; setBusy(true); setMessage('');
+    const signature = `cancel:${order.id}:${order.revision}:${why}`;
+    try { await mainStaffOrders.cancel(order.id, order.revision, why, staffAttempts.for(signature)); staffAttempts.done(signature); if (current()) await refresh(); }
+    catch (err) { if (current()) setMessage(err instanceof Error ? err.message : 'The order could not be updated. Refresh and try again.'); }
+    finally { lock.current = false; if (current()) setBusy(false); }
+  }
+  async function remove() {
+    if (lock.current || !current()) return;
+    if (!window.confirm(`Remove ${order.reference} from the order list? The record and its history are kept.`)) return;
+    lock.current = true; setBusy(true); setMessage('');
+    const signature = `hide:${order.id}:${order.revision}`;
+    try { await mainStaffOrders.hide(order.id, order.revision, staffAttempts.for(signature)); staffAttempts.done(signature); if (current()) { onRemoved(); await refresh(); } }
+    catch (err) { if (current()) setMessage(err instanceof Error ? err.message : 'The order could not be updated. Refresh and try again.'); }
+    finally { lock.current = false; if (current()) setBusy(false); }
+  }
   async function loadHistory() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setMessage(''); setHistory(null);
@@ -137,6 +165,19 @@ function OrderReview({ order, owner, refresh }: { order: AdminOrder; owner: stri
         <button className={button} disabled={busy || order.quoteStatus !== 'confirmed'}>Record verified payment</button>
       </form>
     </div> : <p>Quote and payment changes are unavailable for this order.</p>}
+    {order.fulfillmentStatus === 'cancelled' && <p className="p-3 rounded-lg bg-red-50 text-red-800">
+      Cancelled{order.cancelledAt ? ` ${new Date(order.cancelledAt).toLocaleString()}` : ''}{order.cancelReason ? ` — ${order.cancelReason}` : ''}</p>}
+    {mainStore && canCancel(order) && <form onSubmit={event => void cancel(event)} className="space-y-3 border-t border-[#E8DFD0] pt-4">
+      <h3 className="font-bold">Cancel order</h3>
+      <p className="text-sm">Only unpaid orders can be cancelled. The order and its history are kept.</p>
+      <label className="block">Reason<select className={field} value={cancelChoice} onChange={e => setCancelChoice(e.target.value)} required disabled={busy}>
+        <option value="" disabled>Choose a reason</option>
+        {CANCEL_REASONS.map(choice => <option key={choice} value={choice}>{choice}</option>)}
+      </select></label>
+      {cancelChoice === 'Other' && <label className="block">Note<textarea className={field} value={cancelNote} onChange={e => setCancelNote(e.target.value)} maxLength={290} required disabled={busy} /></label>}
+      <button className="px-4 py-2 rounded-lg bg-red-700 text-white disabled:opacity-50" disabled={busy}>Cancel order</button>
+    </form>}
+    {mainStore && canHide(order) && <button className={button} disabled={busy} onClick={() => void remove()}>Remove from list</button>}
     {nextStatus && <button className={button} disabled={busy} onClick={() => void advance()}>{nextStatus}</button>}
     <button className={button} disabled={busy} onClick={() => void loadHistory()}>View audit history</button>
     {history && <ol className="space-y-3">{history.map((event, index) => <li key={index} className="border-t pt-3 break-words">

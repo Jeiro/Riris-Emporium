@@ -61,7 +61,7 @@ export const FAQ = () => {
         },
         {
           question: 'Can I change or cancel my order?',
-          answer: 'Orders can be modified or cancelled within 2 hours of placement. After this window, we begin processing your order for shipment. Please contact our customer service team immediately if you need to make changes.'
+          answer: "You can cancel an order yourself from My Orders until it has been paid. After payment, message us on WhatsApp and we'll help."
         },
         {
           question: 'How do I track my order?',
