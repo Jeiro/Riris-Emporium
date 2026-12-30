@@ -265,3 +265,6 @@
   .reveal { opacity: 1; transform: none; transition: none; }
   .lift, .lift:hover { transition: none; transform: none; }
 }
+
+@keyframes rrSlideInLeft { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes rrFade { from { opacity: 0; } to { opacity: 1; } }

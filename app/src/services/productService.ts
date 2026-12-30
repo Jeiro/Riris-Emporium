@@ -3,6 +3,8 @@ import { productWritePayload, storagePathFromPublicUrl } from '../lib/productPay
 import { supabase } from '../lib/supabase';
 import { assertStoreWritable } from '../lib/previewWrites';
 import { mapSupabaseProductToFrontend } from '../lib/dataMapping';
+import { categoryCounts, fetchAllCategories } from '../lib/siteNav';
+import type { CategoryCount } from '../lib/siteNav';
 import type { Product, ProductFilters, PaginationMeta } from '../types';
 
 interface ProductsResponse {
@@ -11,6 +13,21 @@ interface ProductsResponse {
 }
 
 export const productService = {
+  // Exact per-category product counts for the menu and footer (paged past the 1000-row limit).
+  getCategoryCounts: async (): Promise<CategoryCount[]> => {
+    try {
+      const rows = await fetchAllCategories(async (from, to) => {
+        const { data, error } = await supabase.from('products').select('category').order('id').range(from, to);
+        if (error) throw error;
+        return data || [];
+      });
+      return categoryCounts(rows);
+    } catch (error) {
+      console.error('Supabase error loading category counts:', error);
+      throw error;
+    }
+  },
+
   getProductsByIds: async (ids: string[]): Promise<Product[]> => {
     if (!ids.length) return [];
     const { data, error } = await supabase.from('products').select('*').in('id', ids);
