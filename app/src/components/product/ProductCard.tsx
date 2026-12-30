@@ -72,7 +72,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
           <img loading="lazy" decoding="async"
             src={photo}
             alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
             onError={() => setBroken(true)}
           />
         ) : (
