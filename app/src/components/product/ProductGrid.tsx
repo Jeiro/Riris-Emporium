@@ -30,7 +30,7 @@ export const ProductGrid = ({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
       {products.map((product) => {
         // Handle both _id (legacy) and id (Supabase)
         const key = (product as any)._id || (product as any).id || Math.random().toString();

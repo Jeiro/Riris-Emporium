@@ -1,11 +1,12 @@
 import { WishlistButton } from './WishlistButton';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Eye, Star } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import type { Product } from '../../types';
 import { isProductInStock } from '../../types';
 import { useCart, useAuth } from '../../hooks';
 import { useUIStore } from '../../store';
+import { cardPhoto, initialOf } from '../../lib/productCardView.ts';
 
 interface ProductCardProps {
   product: Product;
@@ -16,12 +17,12 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   const { user } = useAuth();
   const { addItem } = useCart();
   const { openCart, addNotification } = useUIStore();
-  const [isHovered, setIsHovered] = useState(false);
+  const [broken, setBroken] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
 
   if (!product) return null;
 
-  const productId = (product as any)._id || (product as any).id || '';
+  const productId = (product as { _id?: string; id?: string })._id || (product as { id?: string }).id || '';
   if (!productId) return null;
 
   const handleAddToCart = async (e: React.MouseEvent) => {
@@ -40,7 +41,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       await addItem(productId, {
         name: product.name,
         price: product.price,
-        image: productImage,
+        image: photo ?? '',
         quantity: 1
       });
       addNotification({ type: 'success', message: `${product.name} added to cart` });
@@ -56,39 +57,35 @@ export const ProductCard = ({ product }: ProductCardProps) => {
     ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
     : 0;
 
-  const productImage = (product as any).images?.length ? (product as any).images[0]
-    : (product as any).image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80';
-
+  const photo = cardPhoto(product as Parameters<typeof cardPhoto>[0]);
+  const showPhoto = photo !== null && !broken;
   const inStock = isProductInStock(product);
-  const avgRating = product.ratings?.average || 0;
-  const ratingCount = product.ratings?.count || 0;
+  const isFeatured = (product as { isFeatured?: boolean; featured?: boolean }).isFeatured
+    || (product as { featured?: boolean }).featured;
+  // Visible by default (phones have no hover); hidden until hover only where hover exists.
+  const reveal = '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity duration-300';
 
   return (
-    <div
-      className="group relative bg-white rounded-2xl overflow-hidden border border-[#E8DFD0]/70 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1.5 hover:border-[#D4C4A8]"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Image Container */}
+    <div className="group relative bg-white rounded-3xl overflow-hidden border border-[#E8DFD0] lift">
       <Link to={`/product/${productId}`} className="block relative aspect-[3/4] overflow-hidden bg-[#F5F1E8]">
-        <img loading="lazy" decoding="async"
-          src={productImage}
-          alt={product.name}
-          className={`w-full h-full object-cover transition-transform duration-500 ease-out ${isHovered ? 'scale-108' : 'scale-100'
-            }`}
-          style={{ transform: isHovered ? 'scale(1.07)' : 'scale(1)' }}
-          onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80'; }}
-        />
+        {showPhoto ? (
+          <img loading="lazy" decoding="async"
+            src={photo}
+            alt={product.name}
+            className="w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-500 ease-out motion-safe:group-hover:scale-105"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <div className="w-full h-full bg-[#F5F1E8] flex items-center justify-center" aria-hidden="true">
+            <span className="font-['Playfair_Display'] text-6xl text-[#D4C4A8]">{initialOf(product.name)}</span>
+          </div>
+        )}
 
-        {/* Gradient overlay on hover */}
-        <div className={`absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`} />
-
-        {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {discount > 0 && (
             <span className="badge bg-red-500 text-white shadow-sm">-{discount}%</span>
           )}
-          {((product as any).isFeatured || (product as any).featured) && discount === 0 && (
+          {isFeatured && discount === 0 && (
             <span className="badge bg-[#8B5A2B] text-white shadow-sm">✦ Featured</span>
           )}
           {!inStock && (
@@ -96,61 +93,35 @@ export const ProductCard = ({ product }: ProductCardProps) => {
           )}
         </div>
 
-        {/* Quick Actions (right side) */}
-        <div className={`absolute right-3 top-3 flex flex-col gap-2 transition-all duration-300 ${isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-3'
-          }`}>
+        <div className={`absolute right-3 top-3 flex flex-col gap-2 ${reveal}`}>
           <WishlistButton productId={productId} size={16}
-            className="w-9 h-9 bg-white rounded-full shadow-md flex items-center justify-center text-[#5D3A1A] hover:text-red-400 transition-all duration-200 hover:scale-110" />
-          <button
-            className="w-9 h-9 bg-white rounded-full shadow-md flex items-center justify-center text-[#5D3A1A] hover:text-[#8B5A2B] transition-all duration-200 hover:scale-110"
-            aria-label="Quick view"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/product/${productId}`); }}
-          >
-            <Eye size={16} />
-          </button>
-        </div>
-
-        {/* Add to Cart — slides up on hover */}
-        <div className={`absolute bottom-0 left-0 right-0 p-3 transition-all duration-300 ${isHovered && inStock ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-          }`}>
+            className="w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center text-[#5D3A1A] hover:text-red-400 transition-all duration-200" />
           <button
             onClick={handleAddToCart}
             disabled={isAdding || !inStock}
-            className="w-full bg-white/95 backdrop-blur-sm text-[#5D3A1A] py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all hover:bg-[#8B5A2B] hover:text-white shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-label={`Add ${product.name} to bag`}
+            className="w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center text-[#5D3A1A] hover:bg-[#8B5A2B] hover:text-white transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ShoppingBag size={16} />
-            {isAdding ? 'Adding…' : 'Add to Cart'}
           </button>
         </div>
       </Link>
 
-      {/* Product Info */}
-      <div className="p-4">
+      <div className="p-3 sm:p-4">
         <p className="section-label mb-1">{product.category || 'Uncategorized'}</p>
         <Link to={`/product/${productId}`}>
-          <h3 className="font-medium text-[#5D3A1A] mb-2 line-clamp-2 hover:text-[#8B5A2B] transition-colors leading-snug text-sm">
+          <h3 className="font-['Playfair_Display'] font-semibold text-[#5D3A1A] mb-2 line-clamp-2 hover:text-[#8B5A2B] transition-colors leading-snug text-sm sm:text-base">
             {product.name}
           </h3>
         </Link>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-bold text-[#8B5A2B]">
-              ₦{product.price.toLocaleString()}
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-base font-bold text-[#8B5A2B]">
+            ₦{product.price.toLocaleString()}
+          </span>
+          {product.compareAtPrice && product.compareAtPrice > product.price && (
+            <span className="text-xs text-[#A67B5B] line-through">
+              ₦{product.compareAtPrice.toLocaleString()}
             </span>
-            {product.compareAtPrice && product.compareAtPrice > product.price && (
-              <span className="text-xs text-[#A67B5B] line-through">
-                ₦{product.compareAtPrice.toLocaleString()}
-              </span>
-            )}
-          </div>
-
-          {/* Stars */}
-          {ratingCount > 0 && (
-            <div className="flex items-center gap-1">
-              <Star size={12} className="text-amber-400 fill-amber-400" />
-              <span className="text-xs text-[#A67B5B] font-medium">{avgRating.toFixed(1)}</span>
-            </div>
           )}
         </div>
       </div>
