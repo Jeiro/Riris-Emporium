@@ -74,25 +74,41 @@ function encode(canvas: AnyCanvas, type: string, quality: number): Promise<Blob 
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+type ShrinkSource = CanvasImageSource & { width: number; height: number };
+
+// Draws the photo at its shrunk size and encodes it: WebP where the browser can
+// write it, otherwise JPEG (Safari). JPEG has no transparency, so see-through
+// areas are filled white first instead of turning black.
+export async function encodeShrunk(
+  source: ShrinkSource,
+  make: (width: number, height: number) => AnyCanvas = makeCanvas,
+): Promise<{ blob: Blob; ext: PhotoExt }> {
+  const { width, height } = fitWithin(source.width, source.height);
+  const canvas = make(width, height);
+  const ctx = canvas.getContext('2d') as
+    | OffscreenCanvasRenderingContext2D
+    | CanvasRenderingContext2D
+    | null;
+  if (!ctx) throw new Error('Canvas is not available');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, width, height);
+
+  const webp = await encode(canvas, 'image/webp', WEBP_QUALITY);
+  if (webp && webp.type === 'image/webp') return { blob: webp, ext: 'webp' };
+
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, width, height);
+  const jpeg = await encode(canvas, 'image/jpeg', JPEG_QUALITY);
+  if (!jpeg) throw new Error('Could not encode the photo');
+  return { blob: jpeg, ext: 'jpg' };
+}
+
 export const shrinkPhoto: Shrinker = async (file) => {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
-    const { width, height } = fitWithin(bitmap.width, bitmap.height);
-    const canvas = makeCanvas(width, height);
-    const ctx = canvas.getContext('2d') as
-      | OffscreenCanvasRenderingContext2D
-      | CanvasRenderingContext2D
-      | null;
-    if (!ctx) throw new Error('Canvas is not available');
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bitmap, 0, 0, width, height);
-
-    const webp = await encode(canvas, 'image/webp', WEBP_QUALITY);
-    if (webp && webp.type === 'image/webp') return { blob: webp, ext: 'webp' };
-    const jpeg = await encode(canvas, 'image/jpeg', JPEG_QUALITY);
-    if (!jpeg) throw new Error('Could not encode the photo');
-    return { blob: jpeg, ext: 'jpg' };
+    return await encodeShrunk(bitmap);
   } finally {
     bitmap.close();
   }

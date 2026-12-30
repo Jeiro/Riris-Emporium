@@ -61,7 +61,6 @@ export async function runBackfill(
   const byId = new Map(rows.map((r) => [r.id, r]));
   const plan = planBackfill(rows);
   const result: BackfillResult = { shrunk: 0, failed: [], removed: 0 };
-  const replaced: string[] = [];
 
   onProgress?.(0, plan.length);
   for (const [index, photo] of plan.entries()) {
@@ -81,27 +80,25 @@ export async function runBackfill(
         Object.assign(row, patch);
       }
       result.shrunk += 1;
-      replaced.push(photo.path);
     } catch (error) {
       result.failed.push({ path: photo.path, message: messageOf(error) });
+      onProgress?.(index + 1, plan.length);
+      continue;
+    }
+    // Delete the original straight away, so a run cut short leaves nothing behind,
+    // but only if no product uses it now (read fresh: staff may be editing).
+    try {
+      const stillUsed = (await deps.listRows()).some((r) =>
+        photosOf(r).some((u) => storagePathFromPublicUrl(u) === photo.path),
+      );
+      if (!stillUsed) {
+        await deps.remove(photo.path);
+        result.removed += 1;
+      }
+    } catch (error) {
+      result.failed.push({ path: photo.path, message: `Could not delete the original: ${messageOf(error)}` });
     }
     onProgress?.(index + 1, plan.length);
-  }
-
-  if (replaced.length === 0) return result;
-
-  // Delete an original only if nothing uses it now (read fresh: staff may be editing).
-  const stillUsed = new Set(
-    (await deps.listRows()).flatMap((r) => photosOf(r).map((u) => storagePathFromPublicUrl(u))),
-  );
-  for (const path of replaced) {
-    if (stillUsed.has(path)) continue;
-    try {
-      await deps.remove(path);
-      result.removed += 1;
-    } catch (error) {
-      result.failed.push({ path, message: `Could not delete the original: ${messageOf(error)}` });
-    }
   }
   return result;
 }

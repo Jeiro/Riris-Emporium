@@ -9,6 +9,7 @@ import {
   shrunkFileName,
   isShrunkPath,
   uploadPhoto,
+  encodeShrunk,
 } from '../src/lib/photoShrink.ts';
 
 test('photos are capped at 1600px and kept clear (WebP 0.88, JPEG 0.90)', () => {
@@ -92,4 +93,47 @@ test('the product upload service goes through uploadPhoto', () => {
   const src = readFileSync(new URL('../src/services/imageService.ts', import.meta.url), 'utf8');
   assert.match(src, /uploadPhoto\(/);
   assert.doesNotMatch(src, /\.upload\(filePath, file\)/);
+});
+
+// A canvas stand-in that records drawing and can pretend WebP is unsupported (Safari).
+function fakeCanvasFactory({ webp }) {
+  const ops = [];
+  const make = (width, height) => {
+    ops.push(['canvas', width, height]);
+    const ctx = {
+      set globalCompositeOperation(v) { ops.push(['composite', v]); },
+      set fillStyle(v) { ops.push(['fillStyle', v]); },
+      set imageSmoothingEnabled(v) {},
+      set imageSmoothingQuality(v) {},
+      fillRect: (...a) => ops.push(['fillRect', ...a]),
+      drawImage: (_img, ...a) => ops.push(['drawImage', ...a]),
+    };
+    return {
+      getContext: () => ctx,
+      convertToBlob: async ({ type, quality }) => {
+        ops.push(['encode', type, quality]);
+        return new Blob(['x'], { type: type === 'image/webp' && !webp ? 'image/png' : type });
+      },
+    };
+  };
+  return { ops, make };
+}
+
+test('Chrome path: one WebP encode at 0.88, no background added', async () => {
+  const { ops, make } = fakeCanvasFactory({ webp: true });
+  const out = await encodeShrunk({ width: 4032, height: 2268 }, make);
+  assert.equal(out.ext, 'webp');
+  assert.deepEqual(ops, [['canvas', 1600, 900], ['drawImage', 0, 0, 1600, 900], ['encode', 'image/webp', 0.88]]);
+});
+
+test('iPhone path: see-through areas become white before the JPEG encode', async () => {
+  const { ops, make } = fakeCanvasFactory({ webp: false });
+  const out = await encodeShrunk({ width: 800, height: 600 }, make);
+  assert.equal(out.ext, 'jpg');
+  assert.deepEqual(ops.slice(3), [
+    ['composite', 'destination-over'],
+    ['fillStyle', '#FFFFFF'],
+    ['fillRect', 0, 0, 800, 600],
+    ['encode', 'image/jpeg', 0.9],
+  ]);
 });

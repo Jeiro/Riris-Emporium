@@ -125,7 +125,7 @@ test('one photo failing does not stop the others, and its original is kept', asy
 
 test('the admin Products page shows the tool on the live store only', () => {
   const src = readFileSync(new URL('../src/pages/admin/Products.tsx', import.meta.url), 'utf8');
-  assert.match(src, /mainStore && <ShrinkPhotosButton \/>/);
+  assert.match(src, /mainStore && <ShrinkPhotosButton /);
   const button = readFileSync(new URL('../src/components/admin/ShrinkPhotosButton.tsx', import.meta.url), 'utf8');
   assert.match(button, /assertStoreWritable\(\)/);
   assert.match(button, /Make every product photo smaller \(1600px WebP\) and delete the full-size originals\?/);
@@ -137,4 +137,29 @@ test('new names drop the old upload timestamp prefix', async () => {
   await runBackfill(deps);
   assert.match(state[0].image, /\/products\/\d+-[a-z0-9]+-img-7309-1600\.webp$/);
   assert.doesNotMatch(state[0].image, /1793986250630/);
+});
+
+test('a run cut short has already deleted the originals it replaced', async () => {
+  const { state, log, deps } = fakeStore([{ id: '1', image: A }, { id: '2', image: B }]);
+  await assert.rejects(
+    runBackfill(deps, (done) => {
+      if (done === 1) throw new Error('tab closed');
+    }),
+    { message: 'tab closed' },
+  );
+  assert.match(state[0].image, /-a-1600\.webp$/);
+  assert.deepEqual(log.removed, ['products/a.jpeg']);
+  // The re-run finishes the rest.
+  const again = await runBackfill(deps);
+  assert.deepEqual(again, { shrunk: 1, removed: 1, failed: [] });
+  assert.deepEqual(log.removed, ['products/a.jpeg', 'products/b.jpeg']);
+});
+
+test('the tool warns before leaving mid-run and refreshes the product list after', () => {
+  const page = readFileSync(new URL('../src/pages/admin/Products.tsx', import.meta.url), 'utf8');
+  assert.match(page, /mainStore && <ShrinkPhotosButton onDone=\{fetchProducts\} \/>/);
+  const button = readFileSync(new URL('../src/components/admin/ShrinkPhotosButton.tsx', import.meta.url), 'utf8');
+  assert.match(button, /addEventListener\('beforeunload'/);
+  assert.match(button, /removeEventListener\('beforeunload'/);
+  assert.match(button, /onDone\?\.\(\)/);
 });

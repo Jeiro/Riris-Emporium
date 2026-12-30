@@ -38,3 +38,10 @@ export function heroPhotos(featured: Product[], all: Product[], n = 3): Product[
   }
   return picked;
 }
+
+// "This week's pieces": the featured products, topped up to n with others when few are featured.
+export function weekPieces(featured: Product[], all: Product[], n = 4): Product[] {
+  if (featured.length >= n) return featured;
+  const seen = new Set(featured.map((p) => p._id));
+  return [...featured, ...all.filter((p) => !seen.has(p._id))].slice(0, n);
+}

@@ -115,7 +115,7 @@ export const AdminProducts = () => {
             <p className="text-[#A67B5B] text-sm mt-1">Manage and track your store's collection.</p>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-            {mainStore && <ShrinkPhotosButton />}
+            {mainStore && <ShrinkPhotosButton onDone={fetchProducts} />}
             <Button
               onClick={() => navigate('/admin/products/add')}
               className="bg-[#8B5A2B] hover:bg-[#6B4423] text-white rounded-xl px-6 h-12 shadow-lg shadow-[#8B5A2B]/20 transition-all hover:-translate-y-0.5"

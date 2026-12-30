@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { categoryTiles, heroPhotos } from '../src/lib/homeShowcase.ts';
+import { categoryTiles, heroPhotos, weekPieces } from '../src/lib/homeShowcase.ts';
 
 const product = (id, category, image = `https://x/${id}.webp`) => ({ _id: id, category, images: image === undefined ? [] : [image], price: 10000, name: id });
 
@@ -57,4 +57,20 @@ test('motion stops for people who turned it off', () => {
   for (const cls of ['.shimmer-text', '.float-a', '.float-b', '.float-c', '.marquee-track', '.reveal']) {
     assert.ok(block.includes(cls), `${cls} must be covered by the reduced-motion rule`);
   }
+});
+
+test('weekPieces tops up a short featured list with other pieces, no repeats', () => {
+  const featured = [product('f1', 'x')];
+  const all = [product('a', 'x'), product('f1', 'x'), product('b', 'x'), product('c', 'x'), product('d', 'x')];
+  assert.deepEqual(weekPieces(featured, all).map((p) => p._id), ['f1', 'a', 'b', 'c']);
+  const many = ['1', '2', '3', '4', '5'].map((id) => product(id, 'x'));
+  assert.deepEqual(weekPieces(many, all).map((p) => p._id), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(weekPieces([], []), []);
+});
+
+test('the hero keeps room for its photos while they load', () => {
+  const home = read('../src/pages/Home.tsx');
+  const hero = read('../src/components/home/HeroShimmer.tsx');
+  assert.match(home, /<HeroShimmer photos=\{hero\} loading=\{isLoading\} \/>/);
+  assert.match(hero, /\(loading \|\| photos\.length > 0\) &&/);
 });

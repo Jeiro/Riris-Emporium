@@ -7,7 +7,7 @@ import { CategoryMarquee } from '../components/home/CategoryMarquee';
 import { CategoryTiles } from '../components/home/CategoryTiles';
 import { HowOrdering } from '../components/home/HowOrdering';
 import { TrustLine } from '../components/home/TrustLine';
-import { categoryTiles, heroPhotos } from '../lib/homeShowcase';
+import { categoryTiles, heroPhotos, weekPieces } from '../lib/homeShowcase';
 import { productService } from '../services';
 import type { Product } from '../types';
 
@@ -54,16 +54,17 @@ export const Home = () => {
   const hero = useMemo(() => heroPhotos(featured, all), [featured, all]);
   const tiles = useMemo(() => categoryTiles(all), [all]);
   const newArrivals = useMemo(() => all.slice(0, 4), [all]);
+  const pieces = useMemo(() => weekPieces(featured, all), [featured, all]);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F5F1E8]">
-      <HeroShimmer photos={hero} />
+      <HeroShimmer photos={hero} loading={isLoading} />
 
       <CategoryMarquee tiles={tiles} />
 
       <section className="container-custom py-16 lg:py-24">
-        <SectionHeading title="This week's pieces" link="/shop?featured=true" linkText="View all" />
-        <ProductGrid products={featured} isLoading={isLoading} />
+        <SectionHeading title="This week's pieces" link="/shop" linkText="View all" />
+        <ProductGrid products={pieces} isLoading={isLoading} />
       </section>
 
       {tiles.length > 0 && (

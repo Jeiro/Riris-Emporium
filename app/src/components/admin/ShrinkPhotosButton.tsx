@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageDown } from 'lucide-react';
 import { assertStoreWritable } from '../../lib/previewWrites';
 import { runBackfill } from '../../lib/photoBackfill';
@@ -8,9 +8,20 @@ import { Button } from '../ui/button';
 const CONFIRM_TEXT =
   'Make every product photo smaller (1600px WebP) and delete the full-size originals? Photos stay the same to customers. This takes a minute.';
 
-export function ShrinkPhotosButton() {
+// Leaving mid-run is safe (a re-run finishes the rest), but warn anyway.
+function warnBeforeLeaving(event: BeforeUnloadEvent) {
+  event.preventDefault();
+}
+
+export function ShrinkPhotosButton({ onDone }: { onDone?: () => void }) {
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!running) return;
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [running]);
 
   const run = async () => {
     try {
@@ -33,6 +44,8 @@ export function ShrinkPhotosButton() {
       setStatus(`Stopped: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setRunning(false);
+      // Products now point at the new files: reload the list so no thumbnail shows a deleted original.
+      onDone?.();
     }
   };
 

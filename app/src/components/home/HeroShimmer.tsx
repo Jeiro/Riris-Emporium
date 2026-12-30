@@ -9,7 +9,7 @@ const SLOTS = [
   'float-c left-[30%] bottom-0 w-[40%]',
 ];
 
-export function HeroShimmer({ photos }: { photos: Product[] }) {
+export function HeroShimmer({ photos, loading = false }: { photos: Product[]; loading?: boolean }) {
   const lead = photos[0];
   return (
     <section className="container-custom pt-10 pb-20 lg:pt-16 lg:pb-28">
@@ -44,7 +44,7 @@ export function HeroShimmer({ photos }: { photos: Product[] }) {
           </div>
         </div>
 
-        {photos.length > 0 && (
+        {(loading || photos.length > 0) && (
           <div className="relative w-full min-w-0 shrink-0 h-[380px] sm:h-[480px] lg:h-[560px] lg:flex-1">
             {photos.map((product, i) => (
               <Link
