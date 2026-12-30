@@ -4,6 +4,7 @@ import { X, Search, Loader2 } from 'lucide-react';
 import { useUIStore } from '../../store';
 import { productService } from '../../services';
 import type { Product } from '../../types';
+import { initialOf } from '../../lib/productCardView.ts';
 
 export const SearchModal = () => {
   const { isSearchOpen, closeSearch, searchQuery, setSearchQuery } = useUIStore();
@@ -145,11 +146,17 @@ export const SearchModal = () => {
                   onClick={() => handleProductClick(product._id)}
                   className="w-full flex items-center gap-4 p-3 hover:bg-[#F5F1E8] rounded-lg transition-colors text-left"
                 >
-                  <img loading="lazy" decoding="async"
-                    src={product.images[0] || '/placeholder-product.jpg'}
-                    alt={product.name}
-                    className="w-16 h-16 object-cover rounded-lg bg-[#E8DFD0]"
-                  />
+                  {product.images?.[0]?.trim() ? (
+                    <img loading="lazy" decoding="async"
+                      src={product.images[0]}
+                      alt={product.name}
+                      className="w-16 h-16 object-cover rounded-lg bg-[#E8DFD0]"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 shrink-0 rounded-lg bg-[#F5F1E8] flex items-center justify-center" aria-hidden="true">
+                      <span className="font-['Playfair_Display'] text-2xl text-[#D4C4A8]">{initialOf(product.name)}</span>
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-[#5D3A1A] truncate">
                       {product.name}

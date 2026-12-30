@@ -71,9 +71,7 @@ export const ProductDetail = () => {
 
     setIsAdding(true);
     try {
-      const productImage = product.images && product.images.length > 0
-        ? product.images[selectedImage]
-        : '/placeholder-product.jpg';
+      const productImage = (product.images ?? [])[selectedImage]?.trim() || '';
 
       await addItem(product._id || (product as { id?: string }).id || '', {
         name: product.name,

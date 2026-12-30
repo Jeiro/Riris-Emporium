@@ -112,7 +112,7 @@ export const CartDrawer = () => {
                   >
                     {/* Product Image */}
                     <img loading="lazy" decoding="async"
-                      src={item.image || '/placeholder-product.jpg'}
+                      src={item.image || ''}
                       alt={item.name || 'Product'}
                       className="w-20 h-20 object-cover rounded-lg bg-[#F5F1E8]"
                     />
