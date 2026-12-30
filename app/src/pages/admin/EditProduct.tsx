@@ -3,17 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeft,
     Loader2,
-    Image as ImageIcon,
-    CheckCircle2,
+      CheckCircle2,
     AlertCircle,
-    Plus,
-    Trash2,
-    Package,
+        Package,
     Star,
     RefreshCw
 } from 'lucide-react';
 import { AdminLayout } from '../../components/layout/AdminLayout';
-import { imageService } from '../../services/imageService';
+import { PhotoGallery } from '../../components/admin/PhotoGallery';
 import { productService } from '../../services/productService';
 import { Button } from '../../components/ui/button';
 import { Switch } from '../../components/ui/switch';
@@ -65,38 +62,6 @@ export const EditProductPage = () => {
         } finally {
             setIsLoading(false);
         }
-    };
-
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
-
-        setIsUploading(true);
-        setError(null);
-
-        try {
-            const uploadPromises = Array.from(files).map(async (file) => {
-                const result = await imageService.uploadProductImage(file);
-                return result.url;
-            });
-
-            const uploadedUrls = await Promise.all(uploadPromises);
-            setFormData(prev => ({
-                ...prev,
-                images: [...prev.images, ...uploadedUrls]
-            }));
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Upload failed');
-        } finally {
-            setIsUploading(false);
-        }
-    };
-
-    const removeImage = (index: number) => {
-        setFormData(prev => ({
-            ...prev,
-            images: prev.images.filter((_, i) => i !== index)
-        }));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -222,41 +187,13 @@ export const EditProductPage = () => {
                             </div>
                         </div>
 
-                        <div className="bg-white rounded-3xl border border-[#E8DFD0] p-8 shadow-sm">
-                            <div className="flex items-center gap-3 mb-8">
-                                <div className="w-10 h-10 rounded-xl bg-[#8B5A2B]/10 flex items-center justify-center text-[#8B5A2B]">
-                                    <ImageIcon size={20} />
-                                </div>
-                                <h2 className="text-xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>Media Gallery</h2>
-                            </div>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                {formData.images.map((url, index) => (
-                                    <div key={index} className="relative aspect-square group rounded-2xl overflow-hidden border border-[#E8DFD0]">
-                                        <img src={url} alt="Product" className="w-full h-full object-cover" />
-                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                            <button
-                                                onClick={() => removeImage(index)}
-                                                className="w-8 h-8 bg-red-500 text-white rounded-lg flex items-center justify-center hover:scale-110 transition-transform"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </div>
-                                        {index === 0 && (
-                                            <div className="absolute top-2 left-2 bg-[#8B5A2B] text-white text-[8px] font-bold px-2 py-0.5 rounded shadow-lg uppercase tracking-tighter">Cover</div>
-                                        )}
-                                    </div>
-                                ))}
-
-                                <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-[#D4C4A8] rounded-2xl hover:bg-[#FAF7F2] hover:border-[#8B5A2B] cursor-pointer transition-all">
-                                    <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
-                                    <div className="p-3 rounded-full bg-[#FAF7F2] text-[#A67B5B] mb-2">
-                                        {isUploading ? <Loader2 size={24} className="animate-spin text-[#8B5A2B]" /> : <Plus size={24} />}
-                                    </div>
-                                    <span className="text-[10px] font-bold text-[#A67B5B] uppercase tracking-widest">Add Images</span>
-                                </label>
-                            </div>
-                        </div>
+                        <PhotoGallery
+                          photos={formData.images}
+                          setPhotos={update => setFormData(prev => ({ ...prev, images: update(prev.images) }))}
+                          onError={setError}
+                          uploading={isUploading}
+                          setUploading={setIsUploading}
+                        />
                     </div>
 
                     {/* Specs */}
