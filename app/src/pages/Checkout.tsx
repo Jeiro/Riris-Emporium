@@ -1,12 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  MessageCircle,
-  ShieldCheck,
-  Truck,
-  Info
-} from 'lucide-react';
+import { ArrowLeft, MessageCircle, Info } from 'lucide-react';
 import { useCart } from '../hooks';
 import { useAuth } from '../hooks';
 import { Button } from '../components/ui/button';
@@ -19,6 +13,8 @@ import { placeChatOrder } from '../services/chatOrderService';
 import { checkoutAttempt, completeCheckoutAttempt } from '../lib/checkoutAttempt';
 import { verifiedSession } from '../lib/verifiedSession';
 import { cartService } from '../services/cartService';
+import { BagLine } from '../components/cart/BagLine';
+import { formatNaira } from '../lib/bagView.ts';
 
 export const Checkout = () => {
   const { user } = useAuth();
@@ -116,7 +112,7 @@ const CheckoutForm = () => {
     } finally { submittingRef.current = false; setSubmitting(false); }
   };
 
-  if (cartLoading) return <div role="status" className="min-h-screen flex items-center justify-center text-[#A67B5B]">Loading cart…</div>;
+  if (cartLoading) return <div role="status" className="min-h-screen flex items-center justify-center text-[#8B5A2B]">Loading cart…</div>;
   if (cartError) return <div role="alert" className="container-custom py-24 text-center text-[#5D3A1A]">
     <h1 className="text-2xl font-bold mb-3">Checkout unavailable</h1><p>{cartError}</p>
     <button className="btn-primary mt-4" onClick={() => void retry()}>Retry</button>
@@ -125,95 +121,83 @@ const CheckoutForm = () => {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] pb-20">
-      <div className="max-w-6xl mx-auto px-6 pt-10">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-12">
-          <div className="flex items-center gap-6">
-            <button
-              onClick={() => navigate('/cart')}
-              className="w-12 h-12 bg-white rounded-full flex items-center justify-center border border-[#E8DFD0] text-[#5D3A1A] hover:bg-[#8B5A2B] hover:text-white transition-all shadow-sm"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div>
-              <h1 className="text-3xl lg:text-4xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>
-                Checkout
-              </h1>
-              <p className="text-[#A67B5B] text-sm mt-1">Review your items and shipping information.</p>
-            </div>
-          </div>
-          <div className="hidden lg:flex items-center gap-3 text-xs font-bold text-[#A67B5B] uppercase tracking-widest bg-white px-6 py-3 rounded-full border border-[#E8DFD0] shadow-sm">
-            <ShieldCheck size={16} className="text-emerald-500" />
-            Checkout overview
+      <div className="container-custom pt-10">
+        <div className="mb-8 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate('/cart')}
+            aria-label="Back to bag"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E8DFD0] bg-white text-[#5D3A1A] motion-safe:transition-colors hover:bg-[#F5F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F2]"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+          </button>
+          <div>
+            <h1 className="font-['Playfair_Display'] text-3xl font-bold text-[#5D3A1A]">Checkout</h1>
+            <p className="mt-0.5 text-sm text-[#8B5A2B]">Check your bag and tell us where to deliver.</p>
           </div>
         </div>
 
         <div id="whatsapp-checkout-info" role="status" className="bg-white border border-[#E8DFD0] rounded-2xl p-4 mb-8 text-[#5D3A1A] text-sm flex items-center gap-3">
-          <Info size={18} className="shrink-0" /> <p>{mainStore || savedOrderConfig.enabled ? 'We save your order and open WhatsApp with your cart and delivery details. Tap Send to share them with Riris Emporium. The shop replies with the final total and bank account details.' : WHATSAPP_CHECKOUT_NOTICE}</p>
+          <Info size={18} className="shrink-0" aria-hidden="true" /> <p>{mainStore || savedOrderConfig.enabled ? 'We save your order and open WhatsApp with your cart and delivery details. Tap Send to share them with Riris Emporium. The shop replies with the final total and bank account details.' : WHATSAPP_CHECKOUT_NOTICE}</p>
         </div>
 
         {error && <p role="alert" className="bg-red-50 border border-red-100 rounded-2xl p-4 mb-6 text-red-700 text-sm">{error}</p>}
         {currentDraft && <div className="bg-white border border-[#E8DFD0] rounded-2xl p-4 mb-8 text-[#5D3A1A] text-sm space-y-3">
           <p role="status">{currentDraft.notice || 'Your draft is ready. Nothing has been sent. Review and send the message in WhatsApp. Your cart has not been changed.'}</p>
-          {currentDraft.url && <a href={currentDraft.url} target="_blank" rel="noopener noreferrer" className="underline font-semibold">Open WhatsApp if it did not open automatically</a>}
-          {currentDraft.orderId && <p><Link className="underline font-semibold" to={`/orders/${currentDraft.orderId}`}>View saved order</Link></p>}
-          {currentDraft.orderId && <button type="button" className="underline" onClick={() => {
+          {currentDraft.url && <a href={currentDraft.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline font-semibold">Open WhatsApp if it did not open automatically</a>}
+          {currentDraft.orderId && <p><Link className="inline-flex min-h-11 items-center underline font-semibold" to={`/orders/${currentDraft.orderId}`}>View saved order</Link></p>}
+          {currentDraft.orderId && <button type="button" className="min-h-11 underline" onClick={() => {
             if (currentDraft.attemptKey) completeCheckoutAttempt(sessionStorage, currentDraft.userId, currentDraft.attemptKey);
             setDraft(null);
           }}>Start a separate order</button>}
           {!currentDraft.url && currentDraft.orderId && <p><a className="underline" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Contact the store on WhatsApp</a> with reference RE-{currentDraft.orderId.toUpperCase()}.</p>}
-          <details><summary className="cursor-pointer">Review order message</summary><pre className="whitespace-pre-wrap break-words mt-3 font-sans">{currentDraft.message}</pre></details>
+          <details><summary className="cursor-pointer min-h-11 py-2">Review order message</summary><pre className="whitespace-pre-wrap break-words mt-3 font-sans">{currentDraft.message}</pre></details>
         </div>}
 
-        <div className="grid lg:grid-cols-3 gap-12">
-          {/* Checkout Form */}
-          <div className="lg:col-span-2 space-y-8">
-            <form onSubmit={handleSubmit} noValidate className="space-y-8">
-              {/* Shipping Information */}
-              <div className="bg-white rounded-3xl shadow-sm border border-[#E8DFD0] overflow-hidden">
-                <div className="px-8 py-6 bg-[#F5F1E8] border-b border-[#E8DFD0] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#8B5A2B] text-white flex items-center justify-center font-bold">1</div>
-                  <h2 className="font-bold text-[#5D3A1A] uppercase tracking-wider text-sm">Shipping Information</h2>
-                </div>
-                <div className="p-8 space-y-6">
-                  <div className="grid sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label htmlFor="firstName" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">First Name *</label>
+        <div className="grid gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <form onSubmit={handleSubmit} noValidate className="space-y-6">
+              <section className="rounded-2xl border border-[#E8DFD0] bg-white p-5 sm:p-6">
+                <h2 className="mb-5 font-['Playfair_Display'] text-xl font-bold text-[#5D3A1A]">Delivery details</h2>
+                <div className="space-y-5">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label htmlFor="firstName" className="text-sm font-medium text-[#5D3A1A]">First name <span className="text-[#8B5A2B]">(required)</span></label>
                       <input
                         id="firstName"
                         name="firstName"
                         value={formData.firstName}
                         onChange={handleChange}
-                        className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A] transition-all"
+                        className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors"
                         required
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label htmlFor="lastName" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">Last Name</label>
+                    <div className="space-y-1.5">
+                      <label htmlFor="lastName" className="text-sm font-medium text-[#5D3A1A]">Last name</label>
                       <input
                         id="lastName"
                         name="lastName"
                         value={formData.lastName}
                         onChange={handleChange}
-                        className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A] transition-all"
+                        className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors"
                       />
                     </div>
                   </div>
-                  <div className="grid sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label htmlFor="email" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">Email *</label>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label htmlFor="email" className="text-sm font-medium text-[#5D3A1A]">Email <span className="text-[#8B5A2B]">(required)</span></label>
                       <input
                         id="email"
                         name="email"
                         type="email"
                         value={formData.email}
                         onChange={handleChange}
-                        className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A] transition-all"
+                        className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors"
                         required
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label htmlFor="phone" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">Phone *</label>
+                    <div className="space-y-1.5">
+                      <label htmlFor="phone" className="text-sm font-medium text-[#5D3A1A]">Phone <span className="text-[#8B5A2B]">(required)</span></label>
                       <input
                         id="phone"
                         type="tel"
@@ -222,12 +206,12 @@ const CheckoutForm = () => {
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="+234..."
-                        className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A] transition-all"
+                        className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors"
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label htmlFor="address" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">Delivery Address *</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="address" className="text-sm font-medium text-[#5D3A1A]">Delivery address <span className="text-[#8B5A2B]">(required)</span></label>
                     <textarea
                       id="address"
                       name="address"
@@ -235,98 +219,61 @@ const CheckoutForm = () => {
                       onChange={handleChange}
                       placeholder="Street address, apartment, suite, etc."
                       rows={3}
-                      className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A] transition-all"
+                      className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors"
                       required
                     />
                   </div>
-                  <div className="grid sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label htmlFor="city" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">City *</label>
-                      <input id="city" required name="city" value={formData.city} onChange={handleChange} className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A]" />
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label htmlFor="city" className="text-sm font-medium text-[#5D3A1A]">City <span className="text-[#8B5A2B]">(required)</span></label>
+                      <input id="city" required name="city" value={formData.city} onChange={handleChange} className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors" />
                     </div>
-                    <div className="space-y-2">
-                      <label htmlFor="state" className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest pl-1">State *</label>
-                      <input id="state" required name="state" value={formData.state} onChange={handleChange} className="w-full px-4 py-3 bg-[#FAF7F2] border border-[#D4C4A8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 text-[#5D3A1A]" />
+                    <div className="space-y-1.5">
+                      <label htmlFor="state" className="text-sm font-medium text-[#5D3A1A]">State <span className="text-[#8B5A2B]">(required)</span></label>
+                      <input id="state" required name="state" value={formData.state} onChange={handleChange} className="min-h-11 w-full rounded-xl border border-[#D4C4A8] bg-[#FAF7F2] px-4 py-2.5 text-[#5D3A1A] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/40 motion-safe:transition-colors" />
                     </div>
                   </div>
                 </div>
-              </div>
+              </section>
 
-              {/* Manual order handoff */}
-              <div className="bg-white rounded-3xl shadow-sm border border-[#E8DFD0] overflow-hidden opacity-90">
-                <div className="px-8 py-6 bg-[#F5F1E8] border-b border-[#E8DFD0] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#D4C4A8] text-[#5D3A1A] flex items-center justify-center font-bold">2</div>
-                  <h2 className="font-bold text-[#5D3A1A] uppercase tracking-wider text-sm">Payment method</h2>
-                </div>
-                <div className="p-8">
-                  <div className="flex items-center gap-4 p-4 bg-[#FAF7F2] border-2 border-[#8B5A2B] rounded-2xl">
-                    <div className="w-10 h-10 bg-[#8B5A2B] text-white rounded-full flex items-center justify-center">
-                      <MessageCircle size={20} />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-bold text-[#5D3A1A] text-sm">Bank transfer via WhatsApp</p>
-                      <p className="text-[#A67B5B] text-[10px] uppercase tracking-widest font-bold">Our team sends the final total and bank account details on WhatsApp</p>
-                    </div>
-                    <div className="w-6 h-6 rounded-full border-4 border-[#8B5A2B] flex items-center justify-center">
-                      <div className="w-2 h-2 rounded-full bg-[#8B5A2B]" />
-                    </div>
+              <section className="rounded-2xl border border-[#E8DFD0] bg-white p-5 sm:p-6">
+                <h2 className="mb-5 font-['Playfair_Display'] text-xl font-bold text-[#5D3A1A]">Payment</h2>
+                <div className="flex items-center gap-4 rounded-2xl border-2 border-[#8B5A2B] bg-[#FAF7F2] p-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B5A2B] text-white">
+                    <MessageCircle size={20} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#5D3A1A]">Bank transfer via WhatsApp</p>
+                    <p className="mt-0.5 text-sm text-[#8B5A2B]">Our team sends the final total and bank account details on WhatsApp</p>
                   </div>
                 </div>
-              </div>
+              </section>
 
               <Button
                 type="submit"
                 disabled={submitting || cartLoading || !canCheckout || Boolean(currentDraft?.orderId)}
                 aria-describedby="whatsapp-checkout-info"
-                className="w-full min-h-12 bg-[#8B5A2B] hover:bg-[#6B4423] text-white py-4 rounded-2xl font-bold text-lg shadow-xl shadow-[#8B5A2B]/20 transition-all hover:-translate-y-1"
+                className="min-h-11 w-full rounded-full bg-[#5D3A1A] px-5 text-sm font-medium text-white motion-safe:transition-colors hover:bg-[#3B1F0A] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F2]"
               >
                 {currentDraft?.orderId ? 'Order saved' : submitting ? 'Saving order…' : 'Order via WhatsApp'}
               </Button>
             </form>
           </div>
 
-          {/* Order Summary Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-3xl shadow-sm border border-[#E8DFD0] overflow-hidden sticky top-8">
-              <div className="px-8 py-6 border-b border-[#F5F1E8]">
-                <h2 className="text-xl font-bold text-[#5D3A1A]" style={{ fontFamily: 'Playfair Display, serif' }}>Order Summary</h2>
+            <div className="rounded-2xl border border-[#E8DFD0] bg-white p-6 lg:sticky lg:top-24">
+              <h2 className="mb-5 font-['Playfair_Display'] text-xl font-bold text-[#5D3A1A]">Order summary</h2>
+              {notices.map((notice, index) => <p key={index} role="status" className="mb-4 text-sm text-[#8B5A2B]">{notice}</p>)}
+              <div className="mb-5 max-h-[360px] space-y-4 overflow-y-auto">
+                {items.map((item, index) => (
+                  <BagLine key={`${item.productId}-${index}`} item={item} size="compact" />
+                ))}
               </div>
-
-              <div className="p-8 space-y-6">
-                {notices.map((notice, index) => <p key={index} role="status" className="text-sm text-[#A67B5B]">{notice}</p>)}
-                {/* Items */}
-                <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                  {items.map((item, index) => (
-                    <div key={`${item.productId}-${index}`} className="flex gap-4">
-                      <div className="w-16 h-20 bg-[#F5F1E8] rounded-xl overflow-hidden flex-shrink-0 border border-[#E8DFD0]">
-                        <img loading="lazy" decoding="async" src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-[#5D3A1A] text-sm truncate">{item.name}</p>
-                        <p className="text-xs text-[#A67B5B] font-medium mt-1">QTY: {item.quantity}</p>
-                        <p className="text-sm font-bold text-[#8B5A2B] mt-1">₦{item.price.toLocaleString()}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-6 border-t border-[#F5F1E8]">
-                  <p className="text-xs font-bold text-[#A67B5B] uppercase tracking-widest">Items total</p>
-                  <p className="text-3xl font-bold text-[#8B5A2B] mt-1">₦{calculatedSubtotal.toLocaleString()}</p>
-                </div>
-
-                {/* Trust Badges */}
-                <div className="pt-8 space-y-4">
-                  <div className="flex items-center gap-3 p-3 bg-[#FAF7F2] rounded-2xl border border-[#E8DFD0]">
-                    <Truck size={18} className="text-[#8B5A2B]" />
-                    <div>
-                      <p className="text-[10px] font-bold text-[#5D3A1A] uppercase tracking-wider">Delivery arrangements</p>
-                      <p className="text-[9px] text-[#A67B5B]">Agree delivery costs separately with the shop on WhatsApp.</p>
-                    </div>
-                  </div>
-
-                </div>
+              <div className="mb-3 flex justify-between border-t border-[#E8DFD0] pt-4 font-semibold text-[#5D3A1A]">
+                <span className="text-lg">Items total</span>
+                <span className="text-xl">{formatNaira(calculatedSubtotal)}</span>
               </div>
+              <p className="text-xs text-[#8B5A2B]">Delivery is arranged with you on WhatsApp.</p>
             </div>
           </div>
         </div>
