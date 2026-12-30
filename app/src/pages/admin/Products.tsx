@@ -34,6 +34,8 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { Button } from '../../components/ui/button';
+import { ShrinkPhotosButton } from '../../components/admin/ShrinkPhotosButton';
+import { mainStore } from '../../lib/mainStore';
 
 export const AdminProducts = () => {
   const navigate = useNavigate();
@@ -112,13 +114,16 @@ export const AdminProducts = () => {
             </h1>
             <p className="text-[#A67B5B] text-sm mt-1">Manage and track your store's collection.</p>
           </div>
-          <Button
-            onClick={() => navigate('/admin/products/add')}
-            className="bg-[#8B5A2B] hover:bg-[#6B4423] text-white rounded-xl px-6 h-12 shadow-lg shadow-[#8B5A2B]/20 transition-all hover:-translate-y-0.5"
-          >
-            <Plus size={18} className="mr-2" />
-            Add New Product
-          </Button>
+          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+            {mainStore && <ShrinkPhotosButton onDone={fetchProducts} />}
+            <Button
+              onClick={() => navigate('/admin/products/add')}
+              className="bg-[#8B5A2B] hover:bg-[#6B4423] text-white rounded-xl px-6 h-12 shadow-lg shadow-[#8B5A2B]/20 transition-all hover:-translate-y-0.5"
+            >
+              <Plus size={18} className="mr-2" />
+              Add New Product
+            </Button>
+          </div>
         </div>
 
         {/* Toolbar */}
@@ -199,7 +204,7 @@ export const AdminProducts = () => {
                           <div className="flex items-center gap-4">
                             <div className="w-14 h-14 bg-[#F5F1E8] rounded-xl overflow-hidden shadow-sm border border-[#E8DFD0] group-hover:scale-105 transition-transform">
                               {product.images[0] ? (
-                                <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center"><ImageIcon size={20} className="text-[#D4C4A8]" /></div>
                               )}

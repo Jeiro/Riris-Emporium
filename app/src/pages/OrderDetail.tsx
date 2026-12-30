@@ -265,7 +265,7 @@ export const OrderDetail = () => {
                 {order.items.length === 0 && <p className="p-6 text-[#A67B5B]">Order items were not recorded.</p>}
                 {order.items.map((item) => (
                   <div key={item.id} className="p-6 flex gap-4">
-                    {item.image ? <img
+                    {item.image ? <img loading="lazy" decoding="async"
                       src={item.image}
                       alt={item.name}
                       className="w-20 h-20 object-cover rounded-lg"

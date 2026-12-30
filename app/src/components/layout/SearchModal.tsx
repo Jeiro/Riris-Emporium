@@ -145,7 +145,7 @@ export const SearchModal = () => {
                   onClick={() => handleProductClick(product._id)}
                   className="w-full flex items-center gap-4 p-3 hover:bg-[#F5F1E8] rounded-lg transition-colors text-left"
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={product.images[0] || '/placeholder-product.jpg'}
                     alt={product.name}
                     className="w-16 h-16 object-cover rounded-lg bg-[#E8DFD0]"

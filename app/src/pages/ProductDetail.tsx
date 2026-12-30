@@ -131,7 +131,7 @@ export const ProductDetail = () => {
           <div className="space-y-6">
             {/* Main Image */}
             <div className="aspect-[4/5] bg-white rounded-3xl overflow-hidden shadow-sm border border-[#E8DFD0] relative group">
-              <img
+              <img loading="eager" fetchPriority="high" decoding="async"
                 src={product.images[selectedImage] || '/placeholder-product.jpg'}
                 alt={product.name}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
@@ -155,7 +155,7 @@ export const ProductDetail = () => {
                       : 'border-transparent hover:border-[#D4C4A8]'
                       }`}
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={image}
                       alt={`${product.name} - ${index + 1}`}
                       className="w-full h-full object-cover"

@@ -117,7 +117,7 @@ export const About = () => {
               </div>
             </div>
             <div className="relative">
-              <img
+              <img loading="lazy" decoding="async"
                 src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80"
                 alt="Our Store"
                 className="rounded-2xl shadow-xl w-full"

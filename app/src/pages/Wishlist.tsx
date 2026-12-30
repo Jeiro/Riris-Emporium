@@ -147,7 +147,7 @@ export const Wishlist = () => {
             >
               {/* Image */}
               <div className="relative aspect-square overflow-hidden bg-[#F5F1E8]">
-                <img
+                <img loading="lazy" decoding="async"
                   src={product.images[0] || undefined}
                   alt={product.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

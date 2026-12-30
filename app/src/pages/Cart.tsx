@@ -83,7 +83,7 @@ export const CartPage = () => {
               >
                 {/* Image */}
                 <Link to={`/product/${getProductId(item.productId)}`} className="flex-shrink-0">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80'}
                     alt={item.name}
                     className="w-24 h-24 lg:w-28 lg:h-28 object-cover rounded-xl border border-[#E8DFD0]"

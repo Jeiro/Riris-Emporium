@@ -299,7 +299,7 @@ const CheckoutForm = () => {
                   {items.map((item, index) => (
                     <div key={`${item.productId}-${index}`} className="flex gap-4">
                       <div className="w-16 h-20 bg-[#F5F1E8] rounded-xl overflow-hidden flex-shrink-0 border border-[#E8DFD0]">
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={item.image} alt={item.name} className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-[#5D3A1A] text-sm truncate">{item.name}</p>
