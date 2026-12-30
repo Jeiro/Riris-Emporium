@@ -50,3 +50,30 @@ test('BagLine: thumbnail and name both link to the product, name tap target is 4
   assert.ok(line.includes('min-h-11'));
   assert.match(line, /inline-block min-h-11 py-1/);
 });
+
+test('F1: lists stay on screen during a write and are keyed by stable id', () => {
+  for (const [name, s] of [['drawer', drawer], ['page', page]]) {
+    assert.ok(s.includes('isLoading && !cart'), `${name} must load only when there is no cart`);
+    assert.ok(!s.includes('-${index}'), `${name} must not key lines by index`);
+    assert.ok(s.includes('lineProductId(item.productId)'), `${name} key uses lineProductId`);
+  }
+  assert.ok(drawer.includes("item.variantId ?? ''"));
+  assert.ok(page.includes("item.variantId ?? ''"));
+});
+
+test('F2: drawer traps Tab like the phone menu', () => {
+  assert.ok(drawer.includes('nextFocusIndex('));
+  assert.ok(drawer.includes("e.key !== 'Tab'"));
+  assert.ok(drawer.includes('FOCUSABLE'));
+});
+
+test('F3: read-only BagLine does not link away', () => {
+  assert.match(line, /editable \?\s*\(\s*<Link/);
+  assert.equal((line.match(/<Link/g) ?? []).length, 2);
+});
+
+test('F5: buyer-facing toasts say bag, not cart', () => {
+  for (const f of ['pages/ProductDetail.tsx', 'components/product/ProductCard.tsx']) {
+    assert.ok(!/to cart/i.test(src(f)), `${f} still says "to cart"`);
+  }
+});

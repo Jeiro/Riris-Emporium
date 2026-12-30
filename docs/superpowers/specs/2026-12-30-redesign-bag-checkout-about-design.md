@@ -25,7 +25,7 @@ This design was written without a question round: the owner handed over the rema
    - Page title "Checkout"; a short explainer card (same text as today); sections "Delivery details" (was "Shipping Information") and "Payment"; field labels readable (sentence case, 13–14px, `#5D3A1A`, required fields marked with "(required)" text rather than only "*"); order summary card with line photos/initials, "Items total" and the WhatsApp delivery note; the submit button keeps its current labels and states.
    - **Unchanged:** every field `id`/`name`, validation, the submit handler, saved-order and draft behaviour, the messages it shows, the WhatsApp link handling.
 4. **About** — honest content only.
-   - Hero: eyebrow "ABOUT RIRIS", heading "Jewellery chosen with care, ordered on WhatsApp.", one short paragraph: Riris Emporium is a jewellery shop in Nigeria; the pieces on this site are the ones in stock; every order is confirmed personally on WhatsApp and delivery is arranged with the buyer.
+   - Hero: eyebrow "ABOUT RIRIS", heading "Jewellery chosen with care, ordered on WhatsApp.", one short paragraph: Riris Emporium is a jewellery shop in Nigeria; each piece shows whether it is in stock; every order is confirmed personally on WhatsApp and delivery is arranged with the buyer.
    - Reuse the home page's live sections: category tiles with real photos and counts, "How ordering works", and the TrustLine.
    - Removed: all statistics, "Founded in 2009", "15+ Years", brand partners, sustainability and innovation claims, stock photos, the dark patterned hero.
    - A note for the owner (not on the page): send your own story and it can be added.
@@ -66,6 +66,7 @@ This design was written without a question round: the owner handed over the rema
 - The word "bag" everywhere a buyer sees it (header, product page and card already say "bag").
 - About's copy as written above; no photo of the owner or the shop (none exists in the project).
 - Contact leads with WhatsApp because orders finish there.
+- *Final-review call:* About no longer says "the pieces on this site are the ones in stock" (the shop also lists sold-out pieces); it says "Each piece shows whether it is in stock."
 
 - *Builder-check call:* the checkout explainer keeps both of today's texts, switched on the same condition (`mainStore || savedOrderConfig.enabled`); the payment card keeps its wording ("Bank transfer via WhatsApp" / "Our team sends the final total and bank account details on WhatsApp"); only its heading becomes "Payment".
 - *Builder-check call:* Contact shows the number under the label "WhatsApp" (not "Call") — it is not known that the number takes voice calls.

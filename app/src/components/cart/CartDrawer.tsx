@@ -3,10 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { X, ShoppingBag } from 'lucide-react';
 import { useCart } from '../../hooks';
 import { atStockLimit, cartUnitCount } from '../../lib/cartCalculations';
-import { formatNaira } from '../../lib/bagView.ts';
+import { formatNaira, lineProductId } from '../../lib/bagView.ts';
+import { nextFocusIndex } from '../../lib/siteNav.ts';
 import { useUIStore } from '../../store';
 import { BagLine } from './BagLine';
 
+const FOCUSABLE = 'a[href], button:not([disabled])';
 const RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F2]';
 const PRIMARY = `flex min-h-11 w-full items-center justify-center rounded-full bg-[#5D3A1A] px-5 text-sm font-medium text-white motion-safe:transition-colors hover:bg-[#3B1F0A] disabled:cursor-not-allowed disabled:opacity-50 ${RING}`;
@@ -15,6 +17,7 @@ const SECONDARY = `flex min-h-11 w-full items-center justify-center rounded-full
 export const CartDrawer = () => {
   const { isCartOpen, closeCart } = useUIStore();
   const {
+    cart,
     items = [],
     isLoading = false,
     updateQuantity,
@@ -26,6 +29,7 @@ export const CartDrawer = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const lastPath = useRef(pathname);
 
   // Close when the route changes (e.g. tapping a line's name).
@@ -46,7 +50,16 @@ export const CartDrawer = () => {
     closeRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeCart();
+      if (e.key === 'Escape') {
+        closeCart();
+        return;
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (focusable.length === 0) return;
+      e.preventDefault();
+      const current = focusable.indexOf(document.activeElement as HTMLElement);
+      focusable[nextFocusIndex(current, focusable.length, e.shiftKey)].focus();
     };
     document.addEventListener('keydown', onKeyDown);
 
@@ -83,6 +96,7 @@ export const CartDrawer = () => {
       />
 
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Your bag"
@@ -103,7 +117,7 @@ export const CartDrawer = () => {
           </button>
         </div>
 
-        {isLoading ? (
+        {isLoading && !cart ? (
           <div role="status" className="flex-1 p-8 text-center text-[#8B5A2B]">Loading cart…</div>
         ) : error ? (
           <div role="alert" className="flex-1 p-8 text-center text-[#5D3A1A]">
@@ -130,8 +144,8 @@ export const CartDrawer = () => {
             <div className="custom-scrollbar flex-1 overflow-y-auto p-4">
               {noticeList}
               <ul className="space-y-5">
-                {items.map((item, index) => (
-                  <li key={`${item.productId}-${index}`}>
+                {items.map((item) => (
+                  <li key={`${lineProductId(item.productId)}-${item.variantId ?? ''}`}>
                     <BagLine
                       item={item}
                       size="compact"

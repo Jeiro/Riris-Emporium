@@ -53,3 +53,9 @@ test('src has no unsplash or placeholder-product', () => {
     assert.ok(!t.includes('placeholder-product'), f);
   }
 });
+
+test('F4: About does not claim every piece is in stock', () => {
+  const about = readFileSync(new URL('../src/pages/About.tsx', import.meta.url), 'utf8');
+  assert.ok(about.includes('Each piece shows whether it is in stock.'));
+  assert.ok(!about.includes('ones in stock'));
+});

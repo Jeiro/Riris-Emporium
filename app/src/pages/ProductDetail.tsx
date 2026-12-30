@@ -81,11 +81,11 @@ export const ProductDetail = () => {
       });
       addNotification({
         type: 'success',
-        message: `${product.name} added to cart`
+        message: `${product.name} added to your bag`
       });
       openCart();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to add to cart';
+      const message = error instanceof Error ? error.message : 'Could not add to your bag';
       addNotification({
         type: 'error',
         message

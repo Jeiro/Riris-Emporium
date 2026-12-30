@@ -33,41 +33,52 @@ export const BagLine = ({
   const thumb = size === 'roomy' ? 'h-24 w-24' : 'h-20 w-20';
   const productId = lineProductId(item.productId);
 
+  const thumbInner = showPhoto ? (
+    <img
+      loading="lazy"
+      decoding="async"
+      src={photo}
+      alt={item.name}
+      className="h-full w-full object-cover"
+      onError={() => setBroken(true)}
+    />
+  ) : (
+    <div className="flex h-full w-full items-center justify-center bg-[#F5F1E8]" aria-hidden="true">
+      <span className="font-['Playfair_Display'] text-3xl text-[#D4C4A8]">{initialOf(item.name)}</span>
+    </div>
+  );
   return (
     <div className="flex gap-3 sm:gap-4">
-      <Link
-        to={`/product/${productId}`}
-        onClick={onNavigate}
-        tabIndex={-1}
-        aria-hidden="true"
-        className={`${thumb} block shrink-0 overflow-hidden rounded-2xl border border-[#E8DFD0] bg-[#F5F1E8]`}
-      >
-        {showPhoto ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={photo}
-            alt={item.name}
-            className="h-full w-full object-cover"
-            onError={() => setBroken(true)}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#F5F1E8]" aria-hidden="true">
-            <span className="font-['Playfair_Display'] text-3xl text-[#D4C4A8]">{initialOf(item.name)}</span>
-          </div>
-        )}
-      </Link>
+      {editable ? (
+        <Link
+          to={`/product/${productId}`}
+          onClick={onNavigate}
+          tabIndex={-1}
+          aria-hidden="true"
+          className={`${thumb} block shrink-0 overflow-hidden rounded-2xl border border-[#E8DFD0] bg-[#F5F1E8]`}
+        >
+          {thumbInner}
+        </Link>
+      ) : (
+        <div className={`${thumb} block shrink-0 overflow-hidden rounded-2xl border border-[#E8DFD0] bg-[#F5F1E8]`}>{thumbInner}</div>
+      )}
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <Link
-              to={`/product/${productId}`}
-              onClick={onNavigate}
-              className="inline-block min-h-11 py-1 font-['Playfair_Display'] font-semibold leading-snug text-[#5D3A1A] motion-safe:transition-colors hover:text-[#8B5A2B]"
-            >
-              <span className="line-clamp-2 break-words">{item.name}</span>
-            </Link>
+            {editable ? (
+              <Link
+                to={`/product/${productId}`}
+                onClick={onNavigate}
+                className="inline-block min-h-11 py-1 font-['Playfair_Display'] font-semibold leading-snug text-[#5D3A1A] motion-safe:transition-colors hover:text-[#8B5A2B]"
+              >
+                <span className="line-clamp-2 break-words">{item.name}</span>
+              </Link>
+            ) : (
+              <p className="py-1 font-['Playfair_Display'] font-semibold leading-snug text-[#5D3A1A]">
+                <span className="line-clamp-2 break-words">{item.name}</span>
+              </p>
+            )}
             <p className="mt-0.5 text-sm text-[#8B5A2B]">{formatNaira(item.price)}</p>
           </div>
           <p className="shrink-0 font-semibold text-[#5D3A1A]">{formatNaira(item.price * item.quantity)}</p>

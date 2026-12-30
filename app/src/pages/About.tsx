@@ -49,7 +49,7 @@ export const About = () => {
               Jewellery chosen with care, ordered on WhatsApp.
             </h1>
             <p className="mb-8 text-lg leading-relaxed text-[#5D3A1A]">
-              Riris Emporium is a jewellery shop in Nigeria. The pieces on this site are the ones in stock. Every
+              Riris Emporium is a jewellery shop in Nigeria. Each piece shows whether it is in stock. Every
               order is confirmed personally on WhatsApp, and delivery is arranged with you.
             </p>
             <div className="flex flex-wrap gap-3">

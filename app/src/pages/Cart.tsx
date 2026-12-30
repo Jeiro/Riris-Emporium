@@ -15,13 +15,13 @@ export const CartPage = () => {
   const navigate = useNavigate();
   const { user, isLoading: authLoading } = useAuth();
   const location = useLocation();
-  const { items, isLoading, updateQuantity, removeItem, subtotal, total, discount, error, retry, status, canCheckout, notices } = useCart();
+  const { cart, items, isLoading, updateQuantity, removeItem, subtotal, total, discount, error, retry, status, canCheckout, notices } = useCart();
 
   useEffect(() => {
     if (!authLoading && !error && !user) navigate('/login', { replace: true, state: { from: location } });
   }, [user, authLoading, error, navigate, location]);
 
-  if (authLoading || isLoading) {
+  if (authLoading || (isLoading && !cart)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2]">
         <div role="status" className="flex flex-col items-center gap-4">
@@ -85,10 +85,10 @@ export const CartPage = () => {
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <ul className="space-y-4">
-              {items.map((item, index) => {
+              {items.map((item) => {
                 const id = lineProductId(item.productId);
                 return (
-                  <li key={`${id}-${index}`} className="rounded-2xl border border-[#E8DFD0] bg-white p-4 sm:p-5">
+                  <li key={`${lineProductId(item.productId)}-${item.variantId ?? ''}`} className="rounded-2xl border border-[#E8DFD0] bg-white p-4 sm:p-5">
                     <BagLine
                       item={item}
                       size="roomy"
