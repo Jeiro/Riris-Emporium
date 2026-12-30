@@ -1,221 +1,93 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Award, 
-  Users, 
-  Globe, 
-  Heart, 
-  TrendingUp, 
-  Shield,
-  ArrowRight,
-  CheckCircle2
-} from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
+import { CategoryTiles } from '../components/home/CategoryTiles';
+import { HowOrdering } from '../components/home/HowOrdering';
+import { TrustLine } from '../components/home/TrustLine';
+import { categoryTiles } from '../lib/homeShowcase';
+import { WHATSAPP_URL } from '../lib/whatsappCheckout';
+import { productService } from '../services';
+import type { Product } from '../types';
+
+const RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F2]';
 
 export const About = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const stats = [
-    { value: '50K+', label: 'Happy Customers' },
-    { value: '10K+', label: 'Products Sold' },
-    { value: '500+', label: 'Brand Partners' },
-    { value: '15+', label: 'Years Experience' }
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    productService
+      .getProducts({ limit: 100 })
+      .then((r) => {
+        if (!cancelled) setProducts(r.data);
+      })
+      .catch(() => {
+        if (!cancelled) setProducts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const values = [
-    {
-      icon: Heart,
-      title: 'Customer First',
-      description: 'We put our customers at the heart of everything we do, ensuring exceptional service and satisfaction.'
-    },
-    {
-      icon: Shield,
-      title: 'Quality Assurance',
-      description: 'Every product undergoes rigorous quality checks to meet our high standards before reaching you.'
-    },
-    {
-      icon: Globe,
-      title: 'Sustainable Practices',
-      description: 'We are committed to eco-friendly practices and sustainable sourcing across our supply chain.'
-    },
-    {
-      icon: TrendingUp,
-      title: 'Continuous Innovation',
-      description: 'We constantly evolve our offerings to bring you the latest trends and cutting-edge products.'
-    }
-  ];
+  const tiles = useMemo(() => categoryTiles(products), [products]);
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative py-24 lg:py-32 bg-[#5D3A1A]">
-        <div className="absolute inset-0 opacity-10">
-          <div 
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-            }}
-          />
-        </div>
-        <div className="container-custom relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <p className="text-[#D4C4A8] uppercase tracking-widest text-sm mb-4">
-              Our Story
-            </p>
-            <h1 
-              className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6"
+    <div className="min-h-screen overflow-x-hidden bg-[#F5F1E8]">
+      <section className="bg-[#FAF7F2] py-16 lg:py-24">
+        <div className="container-custom">
+          <div className="max-w-3xl">
+            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-[#8B5A2B]">About Riris</p>
+            <h1
+              className="mb-6 text-4xl font-bold text-[#3B1F0A] md:text-5xl lg:text-6xl"
               style={{ fontFamily: 'Playfair Display, serif' }}
             >
-              About Riris Emporium
+              Jewellery chosen with care, ordered on WhatsApp.
             </h1>
-            <p className="text-xl text-[#FAF7F2]/80 leading-relaxed">
-              We are more than just a store. We are a destination for those who 
-              appreciate quality, elegance, and exceptional craftsmanship.
+            <p className="mb-8 text-lg leading-relaxed text-[#5D3A1A]">
+              Riris Emporium is a jewellery shop in Nigeria. The pieces on this site are the ones in stock. Every
+              order is confirmed personally on WhatsApp, and delivery is arranged with you.
             </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Mission Section */}
-      <section className="py-16 lg:py-24">
-        <div className="container-custom">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <p className="text-[#A67B5B] uppercase tracking-widest text-sm mb-4">
-                Our Mission
-              </p>
-              <h2 
-                className="text-3xl lg:text-4xl font-bold text-[#5D3A1A] mb-6"
-                style={{ fontFamily: 'Playfair Display, serif' }}
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/shop"
+                className={`inline-flex min-h-11 items-center justify-center rounded-full bg-[#5D3A1A] px-6 text-sm font-semibold text-[#FAF7F2] hover:bg-[#3B1F0A] motion-safe:transition-colors ${RING}`}
               >
-                Bringing Quality Products to Every Home
-              </h2>
-              <p className="text-[#A67B5B] mb-6 leading-relaxed">
-                Founded in 2009, Riris Emporium began with a simple vision: to create 
-                a shopping destination where quality meets affordability. What started 
-                as a small boutique has grown into a beloved brand trusted by thousands 
-                of customers across Nigeria and beyond.
-              </p>
-              <p className="text-[#A67B5B] mb-8 leading-relaxed">
-                We believe that everyone deserves access to beautifully crafted products 
-                that enhance their daily lives. Our curated collections reflect our 
-                commitment to excellence, featuring items that combine functionality 
-                with timeless design.
-              </p>
-              <div className="space-y-4">
-                {[
-                  'Handpicked premium products',
-                  'Sustainable and ethical sourcing',
-                  'Exceptional customer service'
-                ].map((item, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <CheckCircle2 className="text-[#8B5A2B] flex-shrink-0" size={20} />
-                    <span className="text-[#5D3A1A]">{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="relative">
-              <img loading="lazy" decoding="async"
-                src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80"
-                alt="Our Store"
-                className="rounded-2xl shadow-xl w-full"
-              />
-              <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-xl shadow-lg">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-[#8B5A2B]/10 rounded-full flex items-center justify-center">
-                    <Award className="text-[#8B5A2B]" size={28} />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-[#5D3A1A]">15+</p>
-                    <p className="text-[#A67B5B]">Years of Excellence</p>
-                  </div>
-                </div>
-              </div>
+                Browse pieces
+              </Link>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#5D3A1A] px-6 text-sm font-semibold text-[#5D3A1A] hover:bg-[#E8DFD0] motion-safe:transition-colors ${RING}`}
+              >
+                <MessageCircle size={18} aria-hidden="true" />
+                Order on WhatsApp
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-16 bg-[#F5F1E8]">
-        <div className="container-custom">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center">
-                <p className="text-4xl lg:text-5xl font-bold text-[#8B5A2B] mb-2">
-                  {stat.value}
-                </p>
-                <p className="text-[#A67B5B]">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {tiles.length > 0 && (
+        <section className="container-custom py-16 lg:py-24">
+          <h2
+            className="mb-10 text-3xl font-bold text-[#5D3A1A] lg:text-5xl"
+            style={{ fontFamily: 'Playfair Display, serif' }}
+          >
+            Shop by category
+          </h2>
+          <CategoryTiles tiles={tiles} />
+        </section>
+      )}
 
-      {/* Values Section */}
-      <section className="py-16 lg:py-24">
-        <div className="container-custom">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-[#A67B5B] uppercase tracking-widest text-sm mb-4">
-              What We Stand For
-            </p>
-            <h2 
-              className="text-3xl lg:text-4xl font-bold text-[#5D3A1A]"
-              style={{ fontFamily: 'Playfair Display, serif' }}
-            >
-              Our Core Values
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {values.map((value, index) => (
-              <div 
-                key={index}
-                className="bg-white p-8 rounded-xl shadow-sm border border-[#E8DFD0] hover:shadow-md transition-shadow"
-              >
-                <div className="w-14 h-14 bg-[#8B5A2B]/10 rounded-xl flex items-center justify-center mb-6">
-                  <value.icon className="text-[#8B5A2B]" size={28} />
-                </div>
-                <h3 className="text-xl font-semibold text-[#5D3A1A] mb-3">
-                  {value.title}
-                </h3>
-                <p className="text-[#A67B5B] leading-relaxed">
-                  {value.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HowOrdering />
 
-      {/* Team Section removed per request */}
-
-      {/* CTA Section */}
-      <section className="py-16">
-        <div className="container-custom">
-          <div className="bg-[#8B5A2B] rounded-2xl p-8 lg:p-16 text-center">
-            <Users className="mx-auto text-white/80 mb-6" size={48} />
-            <h2 
-              className="text-3xl lg:text-4xl font-bold text-white mb-4"
-              style={{ fontFamily: 'Playfair Display, serif' }}
-            >
-              Join Our Community
-            </h2>
-            <p className="text-white/80 max-w-2xl mx-auto mb-8">
-              Be part of the Riris Emporium family. Discover exclusive deals, 
-              early access to new arrivals, and styling tips from our experts.
-            </p>
-            <Link 
-              to="/shop"
-              className="inline-flex items-center gap-2 bg-white text-[#8B5A2B] px-8 py-4 rounded-lg font-medium hover:bg-[#F5F1E8] transition-colors"
-            >
-              Start Shopping
-              <ArrowRight size={20} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <TrustLine />
     </div>
   );
 };
